@@ -48,16 +48,16 @@ void printState(state_t *state) {
   }
 }
 
-void loadData(state_t *state, char* fileName) {
-  FILE *data_file;
-  data_file = fopen(fileName, "rb");
+void loadBinary(state_t *state, char* fileName) {
+  FILE *binary_file;
+  binary_file = fopen(fileName, "rb");
 
-  fseek(data_file, 0, SEEK_END);  // sets pointer to end of file
-  long length = ftell(data_file);             // stores index value at end
-  fseek(data_file, 0, SEEK_SET);  // returns pointer to start
+  fseek(binary_file, 0, SEEK_END);  // sets pointer to end of file
+  long length = ftell(binary_file);             // stores index value at end
+  fseek(binary_file, 0, SEEK_SET);  // returns pointer to start
 
-  fread(state->memory, 1, length, data_file);
-  fclose(data_file);
+  fread(state->memory, 1, length, binary_file);
+  fclose(binary_file);
 }
 
 uint32_t fetchInstruction(state_t *state) {
