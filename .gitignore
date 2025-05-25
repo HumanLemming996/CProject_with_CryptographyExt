@@ -33,3 +33,6 @@ assemble
 *.nav
 *.toc
 
+*.idea/
+
+CMakeLists.txt
