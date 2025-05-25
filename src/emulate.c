@@ -14,6 +14,7 @@ typedef struct cpu_state {
   uint64_t *registers;
   uint8_t *memory;
 
+  uint32_t fetched;
 } state_t;
 
 state_t *newState() {
@@ -64,10 +65,19 @@ uint32_t fetchInstruction(state_t *state) {
                          state->memory[state->registers[PC] + 1] << 8 |
                          state->memory[state->registers[PC] + 2] << 16 |
                          state->memory[state->registers[PC] + 3] << 24;
+  state->fetched = instruction;
   return instruction;
 }
 
 
 int main(int argc, char **argv) {
+  state_t *state = newState();
+  loadData(state, "C:/Users/kushm/Documents/Uni/PPTs/C Project/armv8_testsuite/test/expected_results/general/add01_exp.bin");
+
+
+  printState(state);
+
+
+
   return EXIT_SUCCESS;
 }
