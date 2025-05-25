@@ -45,8 +45,6 @@ void printState(state_t *state) {
     }
     i += 4;
   }
-
-
 }
 
 void loadData(state_t *state, char* fileName) {
@@ -60,6 +58,15 @@ void loadData(state_t *state, char* fileName) {
   fread(state->memory, 1, length, data_file);
   fclose(data_file);
 }
+
+uint32_t fetchInstruction(state_t *state) {
+  uint32_t instruction = state->memory[state->registers[PC]] |
+                         state->memory[state->registers[PC] + 1] << 8 |
+                         state->memory[state->registers[PC] + 2] << 16 |
+                         state->memory[state->registers[PC] + 3] << 24;
+  return instruction;
+}
+
 
 int main(int argc, char **argv) {
   return EXIT_SUCCESS;
