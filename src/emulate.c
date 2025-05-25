@@ -12,7 +12,7 @@
 
 typedef struct cpu_state {
   uint64_t *registers;
-  uint16_t *memory;
+  uint8_t *memory;
 
 } state_t;
 
@@ -20,9 +20,33 @@ state_t *newState() {
   state_t *state = malloc(sizeof(state_t));
 
   state->registers = calloc(NUM_REGISTERS, sizeof(uint64_t));
-  state->memory = calloc(MEMORY_SIZE, sizeof(uint16_t));
+  state->memory = calloc(MEMORY_SIZE, sizeof(uint8_t));
 
   return state;
+}
+
+void printState(state_t *state) {
+  printf("Registers:\n");
+  for (int i = 0; i<31; i++) {
+    printf("X%02d: %016x\n", i, state->registers[i]);
+  }
+
+  printf("PC: %016x\n", state->registers[PC]);
+  printf("PSTATE: %016x\n", state->registers[PSTATE]);
+
+  printf("Non-zero Memory:\n");
+  uint32_t i = 0;
+  while (i < MEMORY_SIZE/4) {
+    //little-endian so LSB stored in first address
+    uint32_t currMemoryBlock = state->memory[i] | state->memory[i+1] << 8 | state->memory[i+2] << 16 | state->memory[i+3] << 24;
+
+    if (currMemoryBlock != 0) {
+      printf("%08x: %08x\n", i, currMemoryBlock);
+    }
+    i += 4;
+  }
+
+
 }
 
 void loadData(state_t *state, char* fileName) {
