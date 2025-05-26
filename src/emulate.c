@@ -4,6 +4,7 @@
 
 #define NUM_REGISTERS 35
 #define MEMORY_SIZE 2097152
+#define PC_INCREMENT 4
 
 #define ZR 31
 #define PC 32
@@ -39,7 +40,10 @@ void printState(state_t *state) {
   uint32_t i = 0;
   while (i < MEMORY_SIZE/4) {
     //little-endian so LSB stored in first address
-    uint32_t currMemoryBlock = state->memory[i] | state->memory[i+1] << 8 | state->memory[i+2] << 16 | state->memory[i+3] << 24;
+    uint32_t currMemoryBlock = state->memory[i] |
+                               state->memory[i+1] << 8 |
+                               state->memory[i+2] << 16 |
+                               state->memory[i+3] << 24;
 
     if (currMemoryBlock != 0) {
       printf("%08x: %08x\n", i, currMemoryBlock);
@@ -70,14 +74,14 @@ uint32_t fetchInstruction(state_t *state) {
 }
 
 
+void incrementPC(state_t *state) {
+  state->registers[PC] += PC_INCREMENT;
+}
+
 int main(int argc, char **argv) {
   state_t *state = newState();
-  loadData(state, "C:/Users/kushm/Documents/Uni/PPTs/C Project/armv8_testsuite/test/expected_results/general/add01_exp.bin");
-
 
   printState(state);
-
-
 
   return EXIT_SUCCESS;
 }
