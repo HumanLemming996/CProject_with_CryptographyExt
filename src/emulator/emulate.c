@@ -95,6 +95,29 @@ void decodeGroup(state_t *state) {
 
 void decode(state_t *state) {
   decodeGroup(state);
+  uint32_t instruction = state->instruction;
+
+  // further decoding if the instruction type is DPI_IMM
+  if (state->instr_type == DPI_IMM) {
+    state->decode_info->rd = instruction & FIRST_5_BITS;
+    state->decode_info->opi = (instruction >> 23) & FIRST_3_BITS;
+    state->decode_info->opc = (instruction >> 29) & FIRST_2_BITS;
+    state->decode_info->sf = (instruction >> 31) & FIRST_BIT;
+
+    uint8_t opi = state->decode_info->opi;
+    // if opi is 0b010 (2) then this is arithmetic
+    // if opi is 0b101 (5) then this is wide move
+    if (opi == 2) {
+      state->decode_info->is_Arith = 1;
+      state->decode_info->is_WMove = 0;
+    } else if (opi == 5) {
+      state->decode_info->is_WMove = 1;
+      state->decode_info->is_Arith = 0;
+    } else {
+      fprintf(stderr, "unknown opcode");
+    }
+
+  }
   // After decoding group type we can call group-specific functions
   // using functions pointers.
   // Maybe have instruction group as an enum, then we can use function pointers
@@ -105,8 +128,9 @@ void decode(state_t *state) {
   // This means that we can then just call the correct execute function
   // and pass in the state, which will contain the 'decoded' struct that has
   // all relevant information.
-
 }
+
+
 
 int main(int argc, char **argv) {
   state_t *state = newState();
