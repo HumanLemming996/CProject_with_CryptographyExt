@@ -114,13 +114,20 @@ void decode(state_t *state) {
       state->decode_info->is_WMove = 1;
       state->decode_info->is_Arith = 0;
     } else {
-      fprintf(stderr, "unknown opcode");
+      fprintf(stderr, "unknown instruction");
     }
 
     if (state->decode_info->is_Arith) {
       state->decode_info->rn = (instruction >> 5) & FIRST_5_BITS;
       state->decode_info->operand = (instruction >> 12) & FIRST_12_BITS;
       state->decode_info->sh = (instruction >> 22) & FIRST_BIT;
+    } else {
+      // so this must be a wide move
+      // we know operand is imm16 << (hw * 16) so rather than storing hw value
+      // in state we will just do this calculation now
+      const uint32_t operand = (instruction >> 5) & FIRST_16_BITS;
+      const uint32_t hw = (instruction >> 21) & FIRST_BIT;
+      state->decode_info->operand = operand << (hw * 16);
     }
   }
   // After decoding group type we can call group-specific functions

@@ -18,6 +18,7 @@
 #define FIRST_3_BITS  0x00000007
 #define FIRST_5_BITS  0x0000001f
 #define FIRST_12_BITS 0x00000fff
+#define FIRST_16_BITS 0x0000ffff
 
 typedef enum {
     BRANCH,
