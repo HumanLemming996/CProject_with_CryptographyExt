@@ -3,8 +3,6 @@
 #include <stdio.h>
 #include "definitions.h"
 
-
-
 state_t *newState() {
   state_t *state = malloc(sizeof(state_t));
 
@@ -88,9 +86,49 @@ void decodeGroup(state_t *state) {
      state->instr_type = SDT;
   } else if (((instruction >> 25) & 0x7) == 0x5) {
     state->instr_type = DPI_REG;
+    decodeDPIReg( state );
   } else if (((instruction >> 26) & 0x7) == 0x4) {
     state->instr_type = DPI_IMM;
   }
+}
+
+void decodeDPIReg(state_t *state) {
+  decoded_t *info = state->decode_info;
+
+  info->rd  = instruction & 0x1F;
+  info->rn  = (instruction >> 5) & 0x1F;
+  info->operand = (instruction >> 10) & 0x3F;
+  info->rm  = (instruction >> 16) & 0x1F;
+  info->opr = (instruction >> 21) & 0xF;
+  info->M   = (instruction >> 28) & 0x1;
+  info->opc = (instruction >> 29) & 0x3;
+  info->sf  = (instruction >> 31) & 0x1;
+
+  info->is_Arith = 0;
+  info->is_BL = 0;
+  info->is_Mul = 0;
+
+  if (info->M == 0) {
+    if ((info->opr & 0x9) == 0x8) {
+        info->is_Arith = 1;
+    } else if ((info->opr & 0x8) == 0x0) {
+        info->is_BL = 1;
+    }
+  } else if ((info->M == 1) && (info->opr == 0x8)) {
+    info->is_Mul = 1;
+    info->ra = info->operand & 0x1F;
+    int x = (info->operand >> 5) & 0x1;
+  } else {
+    fprintf(stderr, "Undefined Instruction\n");
+  }
+
+  uint8_t shift = (instruction >> 22) & 0x3;
+  uint8_t N = (instruction >> 21) & 0x1;
+
+  // Can add more fields to support
+  // the shift type at decode rather than at execute
+  //info->shift_type = shift;
+  //info->N = N;
 }
 
 void decode(state_t *state) {
@@ -105,7 +143,6 @@ void decode(state_t *state) {
   // This means that we can then just call the correct execute function
   // and pass in the state, which will contain the 'decoded' struct that has
   // all relevant information.
-
 }
 
 int main(int argc, char **argv) {
