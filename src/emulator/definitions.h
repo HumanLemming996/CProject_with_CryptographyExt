@@ -13,10 +13,11 @@
 #define PSTATE 34 //need to define a way to set each state
 
 // bitmasks to retrieve certain bits from the instruction
-#define FIRST_BIT    0x00000001
-#define FIRST_2_BITS 0x00000003
-#define FIRST_3_BITS 0x00000007
-#define FIRST_5_BITS 0x0000001f
+#define FIRST_BIT     0x00000001
+#define FIRST_2_BITS  0x00000003
+#define FIRST_3_BITS  0x00000007
+#define FIRST_5_BITS  0x0000001f
+#define FIRST_12_BITS 0x00000fff
 
 typedef enum {
     BRANCH,
@@ -42,6 +43,7 @@ typedef struct {
     uint8_t cond;
 
     uint8_t sf;
+    uint8_t sh;
     // 14 bytes
     // for sh, apply fist during decode and then save shifted value in operand
     int is_Arith;

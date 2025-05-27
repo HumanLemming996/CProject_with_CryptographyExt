@@ -95,7 +95,7 @@ void decodeGroup(state_t *state) {
 
 void decode(state_t *state) {
   decodeGroup(state);
-  uint32_t instruction = state->instruction;
+  const uint32_t instruction = state->instruction;
 
   // further decoding if the instruction type is DPI_IMM
   if (state->instr_type == DPI_IMM) {
@@ -104,7 +104,7 @@ void decode(state_t *state) {
     state->decode_info->opc = (instruction >> 29) & FIRST_2_BITS;
     state->decode_info->sf = (instruction >> 31) & FIRST_BIT;
 
-    uint8_t opi = state->decode_info->opi;
+    const uint8_t opi = state->decode_info->opi;
     // if opi is 0b010 (2) then this is arithmetic
     // if opi is 0b101 (5) then this is wide move
     if (opi == 2) {
@@ -117,6 +117,11 @@ void decode(state_t *state) {
       fprintf(stderr, "unknown opcode");
     }
 
+    if (state->decode_info->is_Arith) {
+      state->decode_info->rn = (instruction >> 5) & FIRST_5_BITS;
+      state->decode_info->operand = (instruction >> 12) & FIRST_12_BITS;
+      state->decode_info->sh = (instruction >> 22) & FIRST_BIT;
+    }
   }
   // After decoding group type we can call group-specific functions
   // using functions pointers.
