@@ -87,6 +87,12 @@ uint32_t fetchInstruction(state_t *state) {
 
 void decodeGroup(state_t *state) {
   uint32_t instruction = state->instruction;
+
+  // check if instruction is halt
+  if (instruction == 0x8a000000) {
+    state->terminated = 1;
+  }
+
   if ((instruction >> 26) & 0x7 == 0x5) {
     // return Branch group
   } else if ((instruction >> 25) & 0x5 == 0x4) {
@@ -133,6 +139,6 @@ int main(int argc, char **argv) {
   } */
 
   printState(state);
-
+  free(state);
   return EXIT_SUCCESS;
 }

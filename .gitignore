@@ -34,5 +34,5 @@ assemble
 *.toc
 
 *.idea/
-
+emulate.dSYM/
 CMakeLists.txt
