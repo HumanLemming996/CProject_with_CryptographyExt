@@ -95,6 +95,16 @@ void decodeGroup(state_t *state) {
 
 void decode(state_t *state) {
   decodeGroup(state);
+  uint32_t instr = state->instruction;
+  if (state->instr_type == SDT) {
+    decoded_t *dec_inf = state->decode_info;
+    dec_inf->sf = (instr >> 30) & 0x1;
+    dec_inf->U = (instr >> 24) & 0x1;
+    dec_inf->L = (instr >> 22) & 0x1;
+    dec_inf->operand = (instr >> 10) & 0xFFF;
+    dec_inf->rn = (instr >> 5) & 0x1F;
+    dec_inf->rt = instr & 0x1F;
+  }
   // After decoding group type we can call group-specific functions
   // using functions pointers.
   // Maybe have instruction group as an enum, then we can use function pointers
