@@ -6,6 +6,7 @@
 #define MEMORY_SIZE 2097152
 #define PC_INCREMENT 4
 
+// Special registers
 #define ZR 31
 #define PC 32
 #define SP 33
@@ -15,7 +16,11 @@ typedef struct cpu_state {
   uint64_t *registers;
   uint8_t *memory;
 
-  uint32_t fetched;
+  uint32_t instruction;
+
+  int fetched;
+  int decoded;
+  int terminated;
 } state_t;
 
 state_t *newState() {
@@ -23,6 +28,12 @@ state_t *newState() {
 
   state->registers = calloc(NUM_REGISTERS, sizeof(uint64_t));
   state->memory = calloc(MEMORY_SIZE, sizeof(uint8_t));
+
+  state->instruction = 0;
+
+  state->fetched = 0;
+  state->decoded = 0;
+  state->terminated = 0;
 
   return state;
 }
@@ -66,13 +77,41 @@ void loadBinary(state_t *state, char* fileName) {
 
 uint32_t fetchInstruction(state_t *state) {
   uint32_t instruction = state->memory[state->registers[PC]] |
-                         state->memory[state->registers[PC] + 1] << 8 |
+                         state->memory[state->registers[PC] + 1] << 8  |
                          state->memory[state->registers[PC] + 2] << 16 |
                          state->memory[state->registers[PC] + 3] << 24;
-  state->fetched = instruction;
+  state->instruction = instruction;
+  state->fetched = 1;
   return instruction;
 }
 
+void decodeGroup(state_t *state) {
+  uint32_t instruction = state->instruction;
+  if ((instruction >> 26) & 0x7 == 0x5) {
+    // return Branch group
+  } else if ((instruction >> 25) & 0x5 == 0x4) {
+    // return Loads and Stores group
+  } else if ((instruction >> 25) & 0x7 == 0x5) {
+    // return Data Processing (Register) group
+  } else if ((instruction >> 26) & 0x7 == 0x4) {
+    // return Data Processing (Immediate) group
+  }
+}
+
+void decode(state_t *state) {
+  // group = decodeGroup(state);
+  // After decoding group type we can call group-specific functions
+  // using functions pointers.
+  // Maybe have instruction group as an enum, then we can use function pointers
+  // to call a specific function???
+
+  // Also need to consider how to store all decoded info, potentially
+  // have a struct within the state struct for decoded info.
+  // This means that we can then just call the correct execute function
+  // and pass in the state, which will contain the 'decoded' struct that has
+  // all relevant information.
+
+}
 
 void incrementPC(state_t *state) {
   state->registers[PC] += PC_INCREMENT;
@@ -80,6 +119,18 @@ void incrementPC(state_t *state) {
 
 int main(int argc, char **argv) {
   state_t *state = newState();
+
+  loadBinary(state, argv[1]);
+
+/* while (!(state->terminated)) {
+    if (state->decoded) {
+      execute(state);
+    } else if (state->fetched) {
+      decode(state);
+    } else {
+      fetch(state);
+    }
+  } */
 
   printState(state);
 
