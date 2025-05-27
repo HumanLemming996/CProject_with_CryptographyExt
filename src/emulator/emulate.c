@@ -96,38 +96,39 @@ void decodeGroup(state_t *state) {
 void decode(state_t *state) {
   decodeGroup(state);
   const uint32_t instruction = state->instruction;
+  decoded_t *dec_inf = state->decode_info;
 
   // further decoding if the instruction type is DPI_IMM
   if (state->instr_type == DPI_IMM) {
-    state->decode_info->rd = instruction & FIRST_5_BITS;
-    state->decode_info->opi = (instruction >> 23) & FIRST_3_BITS;
-    state->decode_info->opc = (instruction >> 29) & FIRST_2_BITS;
-    state->decode_info->sf = (instruction >> 31) & FIRST_BIT;
+    dec_inf->rd = instruction & FIRST_5_BITS;
+    dec_inf->opi = (instruction >> 23) & FIRST_3_BITS;
+    dec_inf->opc = (instruction >> 29) & FIRST_2_BITS;
+    dec_inf->sf = (instruction >> 31) & FIRST_BIT;
 
-    const uint8_t opi = state->decode_info->opi;
+    const uint8_t opi = dec_inf->opi;
     // if opi is 0b010 (2) then this is arithmetic
     // if opi is 0b101 (5) then this is wide move
     if (opi == 2) {
-      state->decode_info->is_Arith = 1;
-      state->decode_info->is_WMove = 0;
+      dec_inf->is_Arith = 1;
+      dec_inf->is_WMove = 0;
     } else if (opi == 5) {
-      state->decode_info->is_WMove = 1;
-      state->decode_info->is_Arith = 0;
+      dec_inf->is_WMove = 1;
+      dec_inf->is_Arith = 0;
     } else {
       fprintf(stderr, "unknown instruction");
     }
 
-    if (state->decode_info->is_Arith) {
-      state->decode_info->rn = (instruction >> 5) & FIRST_5_BITS;
-      state->decode_info->operand = (instruction >> 12) & FIRST_12_BITS;
-      state->decode_info->sh = (instruction >> 22) & FIRST_BIT;
+    if (dec_inf->is_Arith) {
+      dec_inf->rn = (instruction >> 5) & FIRST_5_BITS;
+      dec_inf->operand = (instruction >> 12) & FIRST_12_BITS;
+      dec_inf->sh = (instruction >> 22) & FIRST_BIT;
     } else {
       // so this must be a wide move
       // we know operand is imm16 << (hw * 16) so rather than storing hw value
       // in state we will just do this calculation now
       const uint32_t operand = (instruction >> 5) & FIRST_16_BITS;
       const uint32_t hw = (instruction >> 21) & FIRST_BIT;
-      state->decode_info->operand = operand << (hw * 16);
+      dec_inf->operand = operand << (hw * 16);
     }
   }
   // After decoding group type we can call group-specific functions
