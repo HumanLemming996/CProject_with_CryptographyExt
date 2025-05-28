@@ -216,15 +216,14 @@ void execSDT(state_t *state) {
   uint8_t sf = dec_inf->sf;
   int end = sf ? 8 : 4;
   if (isSDT) { // SDT
-    if (isLoad) {
-      // Load Instr
+    if (isLoad) { // Load Instr
       regs[target] = loadReg(mem, address, end);
-	  } else {
-		  // Store Instr
+    }
+    else { // Store Instr
       storeMem(mem, address, end, regs[target]);
-	  }
-  } else {
-    // Load Literal
+    }
+  }
+  else { // Load Literal
     regs[target] = loadReg(mem, address, end);
   }
 }
