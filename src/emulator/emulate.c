@@ -81,7 +81,40 @@ void executeBranch(state_t *state) {
     uint64_t newPC = state->registers[state->decode_info->xn];
     state->registers[PC] = newPC;
   } else if (state->decode_info->is_Cond) {
-    // implement condition logic according to PSTATE flags
+    uint64_t PSTATE_Reg = state->registers[PC];
+    int ZFlag = (PSTATE_Reg & Z) ? 1 : 0;
+    int NFlag = (PSTATE_Reg & N) ? 1 : 0;
+    int VFlag = (PSTATE_Reg & V) ? 1 : 0;
+    switch (state->decode_info->cond) {
+      case 0x0:
+        if (ZFlag) {
+          state->registers[PC] += state->decode_info->offset;
+        }
+      case 0x1:
+        if (!ZFlag) {
+          state->registers[PC] += state->decode_info->offset;
+        }
+      case 0xA:
+        if (NFlag == VFlag) {
+          state->registers[PC] += state->decode_info->offset;
+        }
+      case 0xB:
+        if (NFlag != VFlag) {
+          state->registers[PC] += state->decode_info->offset;
+        }
+      case 0xC:
+        if (!ZFlag & (NFlag == VFlag)) {
+          state->registers[PC] += state->decode_info->offset;
+        }
+      case 0xD:
+        if (ZFlag | (NFlag != VFlag)) {
+          state->registers[PC] += state->decode_info->offset;
+        }
+      case 0xE:
+          state->registers[PC] += state->decode_info->offset;
+      default:
+        fprintf(stderr, "Unknow branch condition");
+    }
   } else {
     state->registers[PC] += state->decode_info->offset;
   }
