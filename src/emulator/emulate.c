@@ -76,6 +76,17 @@ uint32_t fetchInstruction(state_t *state) {
   return instruction;
 }
 
+void executeBranch(state_t *state) {
+  if (state->decode_info->is_Reg) {
+    uint64_t newPC = state->registers[state->decode_info->xn];
+    state->registers[PC] = newPC;
+  } else if (state->decode_info->is_Cond) {
+    // implement condition logic according to PSTATE flags
+  } else {
+    state->registers[PC] += state->decode_info->offset;
+  }
+}
+
 void decodeBranch(state_t *state) {
   uint32_t instruction = state->instruction;
   switch (instruction & 0xE0000000) {
