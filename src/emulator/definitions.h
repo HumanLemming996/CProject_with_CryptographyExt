@@ -34,6 +34,30 @@ typedef struct {
 } dpi_reg_t;
 
 typedef struct {
+    uint8_t rd, rn, rm;
+    uint32_t operand;
+    int is_Arith;
+    int is_Mul;
+} dpi_reg_t;
+
+typedef struct {
+    uint8_t rd, rn;
+    uint32_t imm;
+    int is_WMove;
+} dpi_imm_t;
+
+typedef struct {
+    uint8_t rt;
+    int is_BL;
+} branch_t;
+
+typedef struct {
+    uint8_t cond;
+    uint8_t L;
+    uint8_t U;
+} sdt_t;
+
+typedef struct {
     uint8_t rd;
     uint8_t rn;
     uint8_t rm;
@@ -59,6 +83,17 @@ typedef struct {
     // 16 bytes
 
     uint32_t operand;
+} decoded_t;
+
+typedef struct {
+    instr_t type;
+    uint32_t operand;
+    union {
+        dpi_reg_t dpi_reg;
+        dpi_imm_t dpi_imm;
+        branch_t branch;
+        sdt_t sdt;
+    } instr;
 } decoded_t;
 
 typedef struct {
