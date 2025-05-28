@@ -20,6 +20,12 @@
 #define FIRST_12_BITS 0x00000fff
 #define FIRST_16_BITS 0x0000ffff
 
+// PSTATE Flags
+#define N 0x80000000
+#define Z 0x40000000
+#define C 0x20000000
+#define V 0x10000000
+
 typedef enum {
     BRANCH,
     SDT,
