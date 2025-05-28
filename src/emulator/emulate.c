@@ -126,6 +126,10 @@ void decodeDPIImm(state_t *state) {
       // in state we will just do this calculation now
       const uint32_t operand = (instruction >> 5) & FIRST_16_BITS;
       const uint32_t hw = (instruction >> 21) & FIRST_BIT;
+      // in 32 bit mode hw can only be 0 or 1
+      if (!dec_inf->sf && hw > 1) {
+        fprintf(stderr, "unknown instruciton");
+      }
       dec_inf->operand = operand << (hw * 16);
     }
   }
@@ -214,7 +218,7 @@ void executeDPIImmArith(state_t *state) {
 
   // now we have to write res back to rd - (11111 aka 0x1f is a dontcare
   // unless set_pflags is 1, then we do not write back as this represents ZR
-  if (dec_inf->rd <= 30) {
+  if (dec_inf->rd < ZR) {
     state->registers[dec_inf->rd] = res;
   }
 }
