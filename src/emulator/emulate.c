@@ -50,8 +50,8 @@ void loadBinary(state_t *state, char* fileName) {
 
   FILE *binary_file = fopen(fileName, "rb");
   if (binary_file == NULL) {
-    fprintf(stderr, "File does not exist."); // changed from stderr("message") - pls check
-    exit(EXIT_FAILURE);                      //
+    fprintf(stderr, "File does not exist.");
+    exit(EXIT_FAILURE);
   }
 
   fseek(binary_file, 0, SEEK_END);  // sets pointer to end of file
@@ -123,10 +123,33 @@ void decode(state_t *state) {
   // all relevant information.
 }
 
+// 2 Helper func to store and load depending on sf.
+// storeMem takes in memory pointer, the value from reg, an address and sf. Then based on sf determine number of memory spaces for the value to be stored
+// loadReg takes in mem ptr, address and sf. Traverse the adjacent mem spaces for address and return a value which can be placed into the reg.
 
+void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
+  if (address + end > MEMORY_SIZE) {
+    fprintf(stderr, "Out of mem\n");
+    exit(EXIT_FAILURE);
+  }
+  for (int i = 0; i<end; i++) {
+    mem[address + i] = (value >> (8*i)) & 0xFF;
+  }
+}
 
+uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
+  uint64_t value = 0;
+  if (address + end > MEMORY_SIZE) {
+    fprintf(stderr, "Out of mem\n");
+    exit(EXIT_FAILURE);
+  }
+  // Add each byte one by one to value - little endian
+  for (int i = 0; i<end; i++) {
+    value = value | ((uint64_t)(mem[address + i]) << (8*i)) ;
+  }
+  return value;
+}
 
-// Very simple placeholder for memory load and store
 
 void execSDT(state_t *state) {
   uint32_t instr = state->instruction;
@@ -138,17 +161,20 @@ void execSDT(state_t *state) {
   uint8_t isSDT = instr >> 31;
   uint8_t target = dec_inf->rt;
   uint8_t isLoad = dec_inf->L;
+  uint8_t sf = dec_inf->sf;
+  int end = sf ? 8 : 4;
   if (isSDT) { // SDT
     if (isLoad) {
-		regs[target] = mem[address];          // TODO
+      // Load Instr
+      regs[target] = loadReg(mem, address, end);
 	} else {
-		// Store Instr
-		mem[address] = regs[target];          // TODO
-	}
+		  // Store Instr
+      storeMem(mem, address, end, regs[target]);
+	  }
   } else {
-    regs[target] = mem[address];          // TODO
+    // Load Literal
+    regs[target] = loadReg(mem, address, end);
   }
-
 }
 
 
