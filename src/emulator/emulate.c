@@ -118,7 +118,7 @@ void decodeDPIImm(state_t *state) {
 
     if (dec_inf->is_Arith) {
       dec_inf->rn = (instruction >> 5) & FIRST_5_BITS;
-      dec_inf->operand = (instruction >> 12) & FIRST_12_BITS;
+      dec_inf->operand = (instruction >> 10) & FIRST_12_BITS;
       dec_inf->sh = (instruction >> 22) & FIRST_BIT;
     } else {
       // so this must be a wide move
@@ -127,6 +127,60 @@ void decodeDPIImm(state_t *state) {
       const uint32_t operand = (instruction >> 5) & FIRST_16_BITS;
       const uint32_t hw = (instruction >> 21) & FIRST_BIT;
       dec_inf->operand = operand << (hw * 16);
+    }
+  }
+}
+
+void executeDPIImm(state_t *state) {
+  const decoded_t *dec_inf = state->decode_info;
+  const int64_t rn_value = state->registers[dec_inf->rn];
+  uint64_t operand_2 = dec_inf->operand;
+  int64_t res = 0;
+  const uint64_t mask = dec_inf->sf? ALL_64_BITS : FIRST_32_BITS;
+  const uint64_t reg_width = dec_inf->sf? 64 : 32;
+
+  int set_pflags = 0;
+
+  if (dec_inf->is_Arith) {
+    if (dec_inf->sh) {
+      operand_2 <<= 12;
+    }
+
+    switch (dec_inf->opc) {
+      case (0):
+        res = (rn_value + operand_2) & mask;
+        break;
+
+      case (1):
+        res = (rn_value + operand_2) & mask;
+        set_pflags = 1;
+        break;
+
+      case (2):
+        res = (rn_value - operand_2) & mask;
+        break;
+
+      case (3):
+        res = (rn_value - operand_2) & mask;
+        set_pflags = 1;
+        break;
+
+      default:
+        fprintf(stderr, "Unknown Instruction");
+    }
+
+    if (set_pflags) {
+      // first clear all the bits of PSTATE register
+      uint64_t pstate = state->registers[PSTATE];
+      pstate &= ~(N | Z | C | V);
+
+      // checking the MSB of res (sign bit) for Nflag
+      int n_flag = (res >> (reg_width - 1) & FIRST_BIT);
+      int z_flag = res == 0;
+
+      // now to check for unsigned overflow/underflow for Cflag
+
+
     }
   }
 }

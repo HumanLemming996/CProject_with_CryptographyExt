@@ -19,6 +19,9 @@
 #define FIRST_5_BITS  0x0000001f
 #define FIRST_12_BITS 0x00000fff
 #define FIRST_16_BITS 0x0000ffff
+#define FIRST_32_BITS 0xffffffff
+#define ALL_64_BITS   0xffffffffffffffff
+
 
 // PSTATE Flags
 #define N 0x80000000
