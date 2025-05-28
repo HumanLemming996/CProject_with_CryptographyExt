@@ -12,6 +12,12 @@
 #define SP 33
 #define PSTATE 34 //need to define a way to set each state
 
+// PSTATE Flags
+#define N 0x80000000
+#define Z 0x40000000
+#define C 0x20000000
+#define V 0x10000000
+
 typedef enum {
     BRANCH,
     SDT,
