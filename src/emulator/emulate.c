@@ -98,12 +98,12 @@ void decodeSDT(state_t *state) {
   uint32_t instr = state->instruction;
   if (state->instr_type == SDT) {
     decoded_t *dec_inf = state->decode_info;
-    dec_inf->sf = (instr >> 30) & 0x1;
-    dec_inf->U = (instr >> 24) & 0x1;
-    dec_inf->L = (instr >> 22) & 0x1;
-    dec_inf->operand = (instr >> 10) & 0xFFF;
-    dec_inf->xn = (instr >> 5) & 0x1F;
-    dec_inf->rt = instr & 0x1F;
+    dec_inf->sf = (instr >> 30) & FIRST_BIT;
+    dec_inf->U = (instr >> 24) & FIRST_BIT;
+    dec_inf->L = (instr >> 22) & FIRST_BIT;
+    dec_inf->operand = (instr >> 10) & FIRST_12_BITS;
+    dec_inf->xn = (instr >> 5) & FIRST_5_BITS;
+    dec_inf->rt = instr & FIRST_5_BITS;
   }
 }
 
@@ -149,7 +149,7 @@ void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
     exit(EXIT_FAILURE);
   }
   for (int i = 0; i<end; i++) {
-    mem[address + i] = (value >> (8*i)) & 0xFF;
+    mem[address + i] = (value >> (8*i)) & FIRST_8_BITS;
   }
 }
 
@@ -178,16 +178,16 @@ uint64_t addMode(state_t *state) {
   if (isSDT) {
     // Single Data Transfer
     uint64_t base = state->registers[dec_inf->xn];
-    uint8_t isReg = (instr >> 21) & 0x1;
-    if (dec_inf->U == 1) {                     // Unsigned Immediate Offset
-      uint64_t imm12 = (instr >> 10) & 0xFFF;
+    uint8_t isReg = (instr >> 21) & FIRST_BIT;
+    if (dec_inf->U == 1) { // Unsigned Immediate Offset
+      uint64_t imm12 = (instr >> 10) & FIRST_12_BITS;
       address = (dec_inf->sf == 1) ? (imm12 << 3) + base : (imm12 << 2) + base;
-    } else if (isReg) {                        // Register Offset
-      uint8_t xm = (instr >> 16) & 0x1F;
+    } else if (isReg) { // Register Offset
+      uint8_t xm = (instr >> 16) & FIRST_5_BITS;
       address = base + state->registers[xm];
-    } else {                                   // Pre/Post Indexed
-      uint8_t I = (instr >> 11) & 0x1;
-      uint64_t simm9 = (instr >> 12) & 0x1FF;
+    } else { // Pre/Post Indexed
+      uint8_t I = (instr >> 11) & FIRST_BIT;
+      uint64_t simm9 = (instr >> 12) & FIRST_9_BITS;
       int64_t offset = signExtend(simm9, 9);
       if (I==1) {
         address = base + offset;
@@ -196,7 +196,7 @@ uint64_t addMode(state_t *state) {
       }
       state->registers[dec_inf->xn] = base + offset;
     }
-  } else {                                     // Literal Load
+  } else { // Literal Load
     uint64_t simm19 = (instr >> 5) & FIRST_19_BITS;
     address = (signExtend(simm19, 19) << 2) + state->registers[PC];
   }
