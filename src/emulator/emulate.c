@@ -141,11 +141,13 @@ void executeDPIImm(state_t *state) {
 
   int set_pflags = 0;
 
+  // shifting the operand if needed
   if (dec_inf->is_Arith) {
     if (dec_inf->sh) {
       operand_2 <<= 12;
     }
 
+    // doing the appropriate operation based on the opc
     switch (dec_inf->opc) {
       case (0):
         res = (rn_value + operand_2) & mask;
@@ -169,19 +171,51 @@ void executeDPIImm(state_t *state) {
         fprintf(stderr, "Unknown Instruction");
     }
 
+    // first set the condition flags if we need to
     if (set_pflags) {
       // first clear all the bits of PSTATE register
-      uint64_t pstate = state->registers[PSTATE];
-      pstate &= ~(N | Z | C | V);
+      uint64_t temp_pstate = state->registers[PSTATE];
+      temp_pstate &= ~(N | Z | C | V);
 
       // checking the MSB of res (sign bit) for Nflag
       int n_flag = (res >> (reg_width - 1) & FIRST_BIT);
       int z_flag = res == 0;
+      int c_flag = 0;
+      int v_flag = 0;
 
       // now to check for unsigned overflow/underflow for Cflag
+      if (dec_inf->opc == 1 && (res < rn_value || res < operand_2)) {
+        c_flag = 1;
+      } else if (dec_inf->opc == 4 && (res > rn_value || res > operand_2)) {
+        c_flag = 1;
+      }
 
+      // now to check for signed overflow/underflow for Vflag
+      if (rn_value > 0 && operand_2 > 0 && res < 0) {
+        v_flag = 1;
+      } else if (rn_value < 0 && operand_2 < 0 && res > 0) {
+        v_flag = 1;
+      }
 
+      // now we need to set pstate register
+      if (n_flag) {
+        temp_pstate |= N;
+      }
+      if (z_flag) {
+        temp_pstate |= Z;
+      }
+      if (c_flag) {
+        temp_pstate |= C;
+      }
+      if (v_flag) {
+        temp_pstate |= V;
+      }
+      state->registers[PSTATE] = temp_pstate;
     }
+
+    // now we have to write res back to rd - (11111 aka 0x1f is a dontcare
+    // unless set_pflags is 1, then we do not write back as this represents ZR
+
   }
 }
 
