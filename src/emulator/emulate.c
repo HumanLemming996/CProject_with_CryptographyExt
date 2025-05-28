@@ -93,11 +93,9 @@ void decodeGroup(state_t *state) {
   }
 }
 
-void decode(state_t *state) {
-  decodeGroup(state);
+void decodeDPIImm(state_t *state) {
   const uint32_t instruction = state->instruction;
   decoded_t *dec_inf = state->decode_info;
-
   // further decoding if the instruction type is DPI_IMM
   if (state->instr_type == DPI_IMM) {
     dec_inf->rd = instruction & FIRST_5_BITS;
@@ -131,6 +129,10 @@ void decode(state_t *state) {
       dec_inf->operand = operand << (hw * 16);
     }
   }
+}
+
+void decode(state_t *state) {
+  decodeGroup(state);
   // After decoding group type we can call group-specific functions
   // using functions pointers.
   // Maybe have instruction group as an enum, then we can use function pointers
