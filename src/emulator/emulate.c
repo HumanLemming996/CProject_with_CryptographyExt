@@ -94,6 +94,7 @@ void decodeGroup(state_t *state) {
 
 void decodeDPIReg(state_t *state) {
   decoded_t *info = state->decode_info;
+  uint32_t instruction = state->instruction;
 
   info->rd  = instruction & 0x1F;
   info->rn  = (instruction >> 5) & 0x1F;
@@ -117,13 +118,13 @@ void decodeDPIReg(state_t *state) {
   } else if ((info->M == 1) && (info->opr == 0x8)) {
     info->is_Mul = 1;
     info->ra = info->operand & 0x1F;
-    int x = (info->operand >> 5) & 0x1;
+    // int x = (info->operand >> 5) & 0x1;
   } else {
     fprintf(stderr, "Undefined Instruction\n");
   }
 
-  uint8_t shift = (instruction >> 22) & 0x3;
-  uint8_t N = (instruction >> 21) & 0x1;
+  // uint8_t shift = (instruction >> 22) & 0x3;
+  // uint8_t N_bit = (instruction >> 21) & 0x1;
 
   // Can add more fields to support
   // the shift type at decode rather than at execute
@@ -143,6 +144,122 @@ void decode(state_t *state) {
   // This means that we can then just call the correct execute function
   // and pass in the state, which will contain the 'decoded' struct that has
   // all relevant information.
+}
+
+void executeDPIReg(state_t *state) {
+  decoded_t *info = state->decode_info;
+  uint64_t rn_val = state->registers[info->rn];
+  uint64_t rm_val = state->registers[info->rm];
+  uint64_t op2 = rm_val;
+  uint64_t carry;
+  uint64_t result = 0;
+  int set_pflags = 0;
+
+  if (info->sf == 0) {
+    rn_val &= 0xFFFFFFFF;
+    rm_val &= 0xFFFFFFFF;
+  }
+
+  uint8_t width = (info->sf == 0) ? 32 : 64;
+
+  uint8_t shift_type = (state->instruction >> 22) & 0x3;
+  uint8_t shift_amt = info->operand;
+
+  switch (shift_type) {
+    // LSL
+    case 0: op2 = rm_val << shift_amt; break;
+    // LSR
+    case 1: op2 = rm_val >> shift_amt; break;
+    // ASR
+    case 2: op2 = ((int64_t)rm_val) >> shift_amt; break;
+    // ROR
+    case 3:
+      if (info->is_BL) {
+        op2 = (rm_val >> shift_amt) | (rm_val << (width - shift_amt));
+      }
+      break;
+  }
+
+  if (info->is_Arith) {
+    switch (info->opc) {
+      case 0:
+        result = rn_val + op2;
+        break;
+      case 1:
+        result = rn_val + op2;
+        set_pflags = 1;
+        carry = ((uint64_t)rn_val + (uint64_t)op2) < rn_val ? 1 : 0;
+        break;
+      case 2:
+        result = rn_val - op2;
+        break;
+      case 3:
+        result = rn_val - op2;
+        set_pflags = 1;
+        carry = (uint64_t)rn_val >= (uint64_t)op2 ? 1 : 0;
+        break;
+    }
+  } else if (info->is_BL) {
+    uint8_t N_bit = info->opr & 0x1;
+    if (N_bit) op2 = ~op2;
+
+    switch (info->opc) {
+      case 0: result = rn_val & op2; break;
+      case 1: result = rn_val | op2; break;
+      case 2: result = rn_val ^ op2; break;
+      case 3: 
+        result = rn_val & op2;
+        set_pflags = 1;
+        break;
+    }
+  } else if (info->is_Mul) {
+    uint64_t ra_val = state->registers[info->ra];
+
+    if (info->sf == 0) {
+      ra_val &= 0xFFFFFFFF;
+    }
+
+    uint8_t x_bit = (info->operand >> 5) & 0x1;
+    switch (x_bit) {
+      case 0: result = info->ra + (rn_val * rm_val); break;
+      case 1: result = info->ra - (rn_val * rm_val); break;
+    }
+  }
+
+  if (info->sf == 0) {
+    result &= 0xFFFFFFFF;
+  }
+
+  if (info->rd != ZR) {
+    state->registers[info->rd] = result;
+  }
+
+  if (set_pflags) {
+    uint64_t pstate = state->registers[PSTATE];
+    
+    if ((result >> (width - 1)) & 1) {
+      pstate |= N;
+    } else {
+      pstate &= ~N;
+    }
+
+    if (result == 0) {
+      pstate |= Z;
+    } else {
+      pstate &= ~Z;
+    }
+
+    if (info->is_Arith) {
+      if (carry) {
+        pstate |= C;
+      } else {
+        pstate &= ~C;
+      }
+      // need overflow same as the IMM instructions
+    } else if (info->is_BL) {
+      pstate &= ~(C | V);
+    }
+  }
 }
 
 int main(int argc, char **argv) {

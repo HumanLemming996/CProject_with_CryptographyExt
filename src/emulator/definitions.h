@@ -26,6 +26,14 @@ typedef enum {
 } instr_t;
 
 typedef struct {
+    uint8_t rd, rn, rm;
+    uint32_t operand;
+    int is_Arith;
+    int is_BL;
+    int is_Mul;
+} dpi_reg_t;
+
+typedef struct {
     uint8_t rd;
     uint8_t rn;
     uint8_t rm;
