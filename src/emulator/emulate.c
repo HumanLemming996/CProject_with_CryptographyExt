@@ -219,7 +219,7 @@ void execSDT(state_t *state) {
     if (isLoad) {
       // Load Instr
       regs[target] = loadReg(mem, address, end);
-	} else {
+	  } else {
 		  // Store Instr
       storeMem(mem, address, end, regs[target]);
 	  }
