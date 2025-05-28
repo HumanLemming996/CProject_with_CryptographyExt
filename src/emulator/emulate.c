@@ -50,7 +50,7 @@ void loadBinary(state_t *state, char* fileName) {
 
   FILE *binary_file = fopen(fileName, "rb");
   if (binary_file == NULL) {
-    fprintf(stderr, "File does not exist.");
+    fprintf(stderr, "Error: File does not exist.\n");
     exit(EXIT_FAILURE);
   }
 
@@ -81,7 +81,7 @@ void decodeGroup(state_t *state) {
   uint32_t instruction = state->instruction;
 
   // check if instruction is halt
-  if (instruction == 0x8a000000) {
+  if (instruction == HALT_INSTR) {
     state->terminated = 1;
   } else if (((instruction >> 26) & 0x7) == 0x5) {
     state->instr_type = BRANCH;
@@ -105,6 +105,7 @@ void decodeSDT(state_t *state) {
     dec_inf->xn = (instr >> 5) & FIRST_5_BITS;
     dec_inf->rt = instr & FIRST_5_BITS;
   }
+  // Otherwise, nothing happens, go to next decode function
 }
 
 void decode(state_t *state) {
@@ -133,58 +134,67 @@ int64_t signExtend(uint64_t value, int bits) {
   uint64_t ones = ~(0ULL); // 64 bit number with all bits as one
   uint64_t mask = ones << bits;
   if (msb == 0) {
+    // if msb is 0, all top bits are already 0 so just return value after casting
     return (int64_t)value;
   } else {
+    // MSB is 1 so extend bits with 1. Since mask contain the top bits with 1, use OR with value and mask
     return (int64_t)(value | mask);
   }
 }
 
-// 2 Helper func to store and load depending on sf.
-// storeMem takes in memory pointer, the value from reg, an address and sf. Then based on sf determine number of memory spaces for the value to be stored
-// loadReg takes in mem ptr, address and sf. Traverse the adjacent mem spaces for address and return a value which can be placed into the reg.
+// 2 Helper funcs to store and load depending on sf:
 
+// storeMem takes in memory pointer, the value from reg, an address and sf.
+// Then based on sf determine number of memory spaces for the value to be stored
 void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
+  // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
   if (address + end > MEMORY_SIZE) {
     fprintf(stderr, "Out of mem\n");
     exit(EXIT_FAILURE);
   }
+  // Put LSB in mem[address]
   for (int i = 0; i<end; i++) {
     mem[address + i] = (value >> (8*i)) & FIRST_8_BITS;
   }
 }
 
+// loadReg takes in mem ptr, address and sf.
+// Traverse the adjacent mem spaces of the address and return a value which can be placed into the reg.
 uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
-  uint64_t value = 0;
+  // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
   if (address + end > MEMORY_SIZE) {
     fprintf(stderr, "Out of mem\n");
     exit(EXIT_FAILURE);
   }
+  uint64_t value = 0;
   // Add each byte one by one to value - little endian
   for (int i = 0; i<end; i++) {
-    value = value | ((uint64_t)(mem[address + i]) << (8*i)) ;
+    // In each loop shift by 8b to left and add the bits in the mem location to value
+    value |= (uint64_t)(mem[address + i]) << (8*i);
   }
   return value;
 }
 
-/* Given a state which has decoded an SDT instr, address is returned, separating the addressing mode logic.
-*
-*/
+// Given a state which has decoded an SDT instr, address is returned, separating the addressing mode logic.
 uint64_t addMode(state_t *state) {
   uint32_t instr = state->instruction;
   decoded_t *dec_inf = state->decode_info;
+  uint64_t *regs = state->registers;
   uint8_t isSDT = instr >> 31;
-  uint64_t address; // To be found
+  uint64_t address;
 
   if (isSDT) {
     // Single Data Transfer
-    uint64_t base = state->registers[dec_inf->xn];
+    uint64_t base = regs[dec_inf->xn];
     uint8_t isReg = (instr >> 21) & FIRST_BIT;
     if (dec_inf->U == 1) { // Unsigned Immediate Offset
       uint64_t imm12 = (instr >> 10) & FIRST_12_BITS;
+      // if 64bit reg, return address as base + (imm12*8). If 32bit, return base + (imm12*4)
       address = (dec_inf->sf == 1) ? (imm12 << 3) + base : (imm12 << 2) + base;
     } else if (isReg) { // Register Offset
       uint8_t xm = (instr >> 16) & FIRST_5_BITS;
-      address = base + state->registers[xm];
+      // address = xn+xm
+      address = base + regs[xm];
     } else { // Pre/Post Indexed
       uint8_t I = (instr >> 11) & FIRST_BIT;
       uint64_t simm9 = (instr >> 12) & FIRST_9_BITS;
@@ -194,11 +204,12 @@ uint64_t addMode(state_t *state) {
       } else {
         address = base;
       }
-      state->registers[dec_inf->xn] = base + offset;
+      // Set xn = xn + offset - write back after address known
+      regs[dec_inf->xn] = base + offset;
     }
   } else { // Literal Load
     uint64_t simm19 = (instr >> 5) & FIRST_19_BITS;
-    address = (signExtend(simm19, 19) << 2) + state->registers[PC];
+    address = (signExtend(simm19, 19) << 2) + regs[PC];
   }
   return address;
 }
@@ -214,16 +225,20 @@ void execSDT(state_t *state) {
   uint8_t target = dec_inf->rt;
   uint8_t isLoad = dec_inf->L;
   uint8_t sf = dec_inf->sf;
+   // Check if 32bit or 64bit load/store
   int end = sf ? 8 : 4;
   if (isSDT) { // SDT
-    if (isLoad) { // Load Instr
+    if (isLoad) {
+      // Load the register with value from address
       regs[target] = loadReg(mem, address, end);
     }
     else { // Store Instr
+      // Store value from reg into address in mem
       storeMem(mem, address, end, regs[target]);
     }
   }
   else { // Load Literal
+    // Load the register with value from address
     regs[target] = loadReg(mem, address, end);
   }
 }
@@ -233,13 +248,26 @@ int main(int argc, char **argv) {
 
   loadBinary(state, argv[1]);
 
+// Isnt this a 2 stage cycle fetch-exec - so less efficient
 /* while (!(state->terminated)) {
     if (state->fetched) {
       decode(state);
+      execute(state);
+      state->fetched = 0;
     } else {
       fetch(state);
     }
   } */
+
+// Simpler cycle since only 1 sequential cycle unless we need pipelining for cycles
+// Where decode is just all the decodes for each instr, i.e decodeSDT, decodeDPImm etc
+// Likewise for execute
+/*  while (!(state->terminated)) {
+      fetchInstruction(state);
+      // decode(state);
+      // execute(state);
+  }
+*/
 
   printState(state);
   free(state);

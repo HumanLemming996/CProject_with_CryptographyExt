@@ -12,12 +12,15 @@
 #define SP 33
 #define PSTATE 34 //need to define a way to set each state
 
+// FIRST_BITS
 #define FIRST_BIT 0x1
 #define FIRST_5_BITS 0x1F
 #define FIRST_8_BITS 0xFF
 #define FIRST_9_BITS 0x1FF
 #define FIRST_12_BITS 0xFFF
 #define FIRST_19_BITS 0x7FFFF
+
+#define HALT_INSTR 0x8a000000
 
 typedef enum {
     BRANCH,
