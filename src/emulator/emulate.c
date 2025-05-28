@@ -50,7 +50,8 @@ void loadBinary(state_t *state, char* fileName) {
 
   FILE *binary_file = fopen(fileName, "rb");
   if (binary_file == NULL) {
-    stderr("File does not exist.");
+    fprintf(stderr, "File does not exist."); // changed from stderr("message") - pls check
+    exit(EXIT_FAILURE);                      //
   }
 
   fseek(binary_file, 0, SEEK_END);  // sets pointer to end of file
@@ -93,8 +94,7 @@ void decodeGroup(state_t *state) {
   }
 }
 
-void decode(state_t *state) {
-  decodeGroup(state);
+void decodeSDT(state_t *state) {
   uint32_t instr = state->instruction;
   if (state->instr_type == SDT) {
     decoded_t *dec_inf = state->decode_info;
@@ -102,9 +102,15 @@ void decode(state_t *state) {
     dec_inf->U = (instr >> 24) & 0x1;
     dec_inf->L = (instr >> 22) & 0x1;
     dec_inf->operand = (instr >> 10) & 0xFFF;
-    dec_inf->rn = (instr >> 5) & 0x1F;
+    dec_inf->xn = (instr >> 5) & 0x1F;
     dec_inf->rt = instr & 0x1F;
   }
+}
+
+void decode(state_t *state) {
+  decodeGroup(state);
+  decodeSDT(state);
+
   // After decoding group type we can call group-specific functions
   // using functions pointers.
   // Maybe have instruction group as an enum, then we can use function pointers
@@ -115,7 +121,88 @@ void decode(state_t *state) {
   // This means that we can then just call the correct execute function
   // and pass in the state, which will contain the 'decoded' struct that has
   // all relevant information.
+}
 
+
+
+
+// Very simple placeholder for memory load and store
+
+void execSDT(state_t *state) {
+  uint32_t instr = state->instruction;
+  decoded_t *dec_inf = state->decode_info;
+  uint64_t *regs = state->registers;
+  uint8_t *mem = state->memory;
+  uint64_t address = addMode(state);
+  // First need to separate between Load Lit and SDT
+  uint8_t isSDT = instr >> 31;
+  uint8_t target = dec_inf->rt;
+  uint8_t isLoad = dec_inf->L;
+  if (isSDT) { // SDT
+    if (isLoad) {
+		regs[target] = mem[address];          // TODO
+	} else {
+		// Store Instr
+		mem[address] = regs[target];          // TODO
+	}
+  } else {
+    regs[target] = mem[address];          // TODO
+  }
+
+}
+
+
+/* Given a state which has decoded an SDT instr, address is returned, separating the addressing mode logic.
+*
+*/
+uint64_t addMode(state_t *state) {
+  uint32_t instr = state->instruction;
+  decoded_t *dec_inf = state->decode_info;
+  uint8_t isSDT = instr >> 31;
+  uint64_t address; // To be found
+
+  if (isSDT) {
+    // Single Data Transfer
+    uint64_t base = state->registers[dec_inf->xn];
+    uint8_t isReg = (instr >> 21) & 0x1;
+    if (dec_inf->U == 1) {                     // Unsigned Immediate Offset
+      uint64_t imm12 = (instr >> 10) & 0xFFF;
+      address = (dec_inf->sf == 1) ? (imm12 << 3) + base : (imm12 << 2) + base;
+    } else if (isReg) {                        // Register Offset
+      uint8_t xm = (instr >> 16) & 0x1F;
+      address = base + state->registers[xm];
+    } else {                                   // Pre/Post Indexed
+      uint8_t I = (instr >> 11) & 0x1;
+      uint64_t simm9 = (instr >> 12) & 0x1FF;
+      int64_t offset = signExtend(simm9, 9);
+      if (I==1) {
+        address = base + offset;
+      } else {
+        address = base;
+      }
+      state->registers[dec_inf->xn] = base + offset;
+    }
+  } else {                                     // Literal Load
+    uint64_t simm19 = (instr >> 5) & FIRST_19_BITS;
+    address = (signExtend(simm19, 19) << 2) + state->registers[PC];
+  }
+  return address;
+}
+
+/* Sign extend an nbit binary value to 64bits
+*  Value is the bin value to be extended. Bits is the number of bits the value is in.
+*/
+int64_t signExtend(uint64_t value, int bits) {
+  if (bits >= 64 || bits <= 0) return (int64_t)value; // Value is already 64 bit or bits is not in range
+
+  uint64_t msb = value >> (bits-1);
+  uint64_t ones = ~(0ULL); // 64 bit number with all bits as one
+  uint64_t mask = ones << bits;
+  if (msb == 0) {
+    return (int64_t)value;
+  } else {
+    return (int64_t)(value | mask);
+  }
 }
 
 int main(int argc, char **argv) {

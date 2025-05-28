@@ -12,6 +12,8 @@
 #define SP 33
 #define PSTATE 34 //need to define a way to set each state
 
+#define FIRST_19_BITS 0x7FFFF
+
 typedef enum {
     BRANCH,
     SDT,
