@@ -123,6 +123,22 @@ void decode(state_t *state) {
   // all relevant information.
 }
 
+/* Sign extend an nbit binary value to 64bits
+*  Value is the bin value to be extended. Bits is the number of bits the value is in.
+*/
+int64_t signExtend(uint64_t value, int bits) {
+  if (bits >= 64 || bits <= 0) return (int64_t)value; // Value is already 64 bit or bits is not in range
+
+  uint64_t msb = value >> (bits-1);
+  uint64_t ones = ~(0ULL); // 64 bit number with all bits as one
+  uint64_t mask = ones << bits;
+  if (msb == 0) {
+    return (int64_t)value;
+  } else {
+    return (int64_t)(value | mask);
+  }
+}
+
 // 2 Helper func to store and load depending on sf.
 // storeMem takes in memory pointer, the value from reg, an address and sf. Then based on sf determine number of memory spaces for the value to be stored
 // loadReg takes in mem ptr, address and sf. Traverse the adjacent mem spaces for address and return a value which can be placed into the reg.
@@ -149,34 +165,6 @@ uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
   }
   return value;
 }
-
-
-void execSDT(state_t *state) {
-  uint32_t instr = state->instruction;
-  decoded_t *dec_inf = state->decode_info;
-  uint64_t *regs = state->registers;
-  uint8_t *mem = state->memory;
-  uint64_t address = addMode(state);
-  // First need to separate between Load Lit and SDT
-  uint8_t isSDT = instr >> 31;
-  uint8_t target = dec_inf->rt;
-  uint8_t isLoad = dec_inf->L;
-  uint8_t sf = dec_inf->sf;
-  int end = sf ? 8 : 4;
-  if (isSDT) { // SDT
-    if (isLoad) {
-      // Load Instr
-      regs[target] = loadReg(mem, address, end);
-	} else {
-		  // Store Instr
-      storeMem(mem, address, end, regs[target]);
-	  }
-  } else {
-    // Load Literal
-    regs[target] = loadReg(mem, address, end);
-  }
-}
-
 
 /* Given a state which has decoded an SDT instr, address is returned, separating the addressing mode logic.
 *
@@ -215,19 +203,29 @@ uint64_t addMode(state_t *state) {
   return address;
 }
 
-/* Sign extend an nbit binary value to 64bits
-*  Value is the bin value to be extended. Bits is the number of bits the value is in.
-*/
-int64_t signExtend(uint64_t value, int bits) {
-  if (bits >= 64 || bits <= 0) return (int64_t)value; // Value is already 64 bit or bits is not in range
-
-  uint64_t msb = value >> (bits-1);
-  uint64_t ones = ~(0ULL); // 64 bit number with all bits as one
-  uint64_t mask = ones << bits;
-  if (msb == 0) {
-    return (int64_t)value;
+void execSDT(state_t *state) {
+  uint32_t instr = state->instruction;
+  decoded_t *dec_inf = state->decode_info;
+  uint64_t *regs = state->registers;
+  uint8_t *mem = state->memory;
+  uint64_t address = addMode(state);
+  // First need to separate between Load Lit and SDT
+  uint8_t isSDT = instr >> 31;
+  uint8_t target = dec_inf->rt;
+  uint8_t isLoad = dec_inf->L;
+  uint8_t sf = dec_inf->sf;
+  int end = sf ? 8 : 4;
+  if (isSDT) { // SDT
+    if (isLoad) {
+      // Load Instr
+      regs[target] = loadReg(mem, address, end);
+	} else {
+		  // Store Instr
+      storeMem(mem, address, end, regs[target]);
+	  }
   } else {
-    return (int64_t)(value | mask);
+    // Load Literal
+    regs[target] = loadReg(mem, address, end);
   }
 }
 
