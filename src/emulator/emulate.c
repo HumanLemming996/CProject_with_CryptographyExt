@@ -76,44 +76,52 @@ uint32_t fetchInstruction(state_t *state) {
   return instruction;
 }
 
+int checkCond(state_t *state) {
+  uint64_t PSTATE_Reg = state->registers[PC];
+  int ZFlag = (PSTATE_Reg & Z) ? 1 : 0;
+  int NFlag = (PSTATE_Reg & N) ? 1 : 0;
+  int VFlag = (PSTATE_Reg & V) ? 1 : 0;
+  switch (state->decode_info->cond) {
+    case 0x0:
+      if (ZFlag) {
+        return 1;
+      }
+    case 0x1:
+      if (!ZFlag) {
+        return 1;
+      }
+    case 0xA:
+      if (NFlag == VFlag) {
+        return 1;
+      }
+    case 0xB:
+      if (NFlag != VFlag) {
+        return 1;
+      }
+    case 0xC:
+      if (!ZFlag & (NFlag == VFlag)) {
+        return 1;
+      }
+    case 0xD:
+      if (ZFlag | (NFlag != VFlag)) {
+        return 1;
+      }
+    case 0xE:
+      return 1;
+    default:
+      fprintf(stderr, "Unknown branch condition");
+      state->terminated = 1;
+      return 0;
+  }
+}
+
 void executeBranch(state_t *state) {
   if (state->decode_info->is_Reg) {
     uint64_t newPC = state->registers[state->decode_info->xn];
     state->registers[PC] = newPC;
   } else if (state->decode_info->is_Cond) {
-    uint64_t PSTATE_Reg = state->registers[PC];
-    int ZFlag = (PSTATE_Reg & Z) ? 1 : 0;
-    int NFlag = (PSTATE_Reg & N) ? 1 : 0;
-    int VFlag = (PSTATE_Reg & V) ? 1 : 0;
-    switch (state->decode_info->cond) {
-      case 0x0:
-        if (ZFlag) {
-          state->registers[PC] += state->decode_info->offset;
-        }
-      case 0x1:
-        if (!ZFlag) {
-          state->registers[PC] += state->decode_info->offset;
-        }
-      case 0xA:
-        if (NFlag == VFlag) {
-          state->registers[PC] += state->decode_info->offset;
-        }
-      case 0xB:
-        if (NFlag != VFlag) {
-          state->registers[PC] += state->decode_info->offset;
-        }
-      case 0xC:
-        if (!ZFlag & (NFlag == VFlag)) {
-          state->registers[PC] += state->decode_info->offset;
-        }
-      case 0xD:
-        if (ZFlag | (NFlag != VFlag)) {
-          state->registers[PC] += state->decode_info->offset;
-        }
-      case 0xE:
-          state->registers[PC] += state->decode_info->offset;
-      default:
-        fprintf(stderr, "Unknow branch condition");
+    if (checkCond(state)) {
+      state->registers[PC] += state->decode_info->offset;
     }
   } else {
     state->registers[PC] += state->decode_info->offset;
@@ -126,19 +134,24 @@ void decodeBranch(state_t *state) {
     case 0x6:
       state->decode_info->xn = (instruction >> 5) & 0x1F;
       state->decode_info->is_Reg = 1;
-
+      state->decoded = 1;
+      break;
     case 0x2:
       int32_t simm19 = (int32_t)(instruction << 8) >> 13;
       state->decode_info->offset = (int64_t)simm19 * 4;
       state->decode_info->cond = instruction & 0xF;
       state->decode_info->is_Cond = 1;
-
+      state->decoded = 1;
+      break;
     case 0x0:
       int32_t simm26 = (int32_t)(instruction << 6) >> 6;
       state->decode_info->offset = (int64_t)simm26 * 4;
-
+      state->decoded = 1;
+      break;
     default:
       fprintf(stderr, "Unknown branch instruction");
+      state->terminated = 1;
+      break;
   }
 }
 
@@ -189,7 +202,16 @@ int main(int argc, char **argv) {
     }
   } */
 
-  printState(state);
+  if (argc > 1) {
+    FILE *fptr = freopen(argv[1], "wb", stdout);
+    if (fptr == NULL) {
+      fprintf(stderr, "Failed to open output file");
+    }
+    printState(state);
+    fclose(fptr);
+  } else {
+    printState(state);
+  }
   free(state);
   return EXIT_SUCCESS;
 }
