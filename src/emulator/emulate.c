@@ -135,13 +135,11 @@ void decodeDPIImm(state_t *state) {
   }
 }
 
-void executeDPIImmArith(state_t *state) {
+void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
   const decoded_t *dec_inf = state->decode_info;
   const int64_t rn_value = state->registers[dec_inf->rn];
   uint64_t operand_2 = dec_inf->operand;
   int64_t res = 0;
-  const uint64_t mask = dec_inf->sf? ALL_64_BITS : FIRST_32_BITS;
-  const uint64_t reg_width = dec_inf->sf? 64 : 32;
 
   int set_pflags = 0;
 
@@ -181,7 +179,7 @@ void executeDPIImmArith(state_t *state) {
     temp_pstate &= ~(N | Z | C | V);
 
     // checking the MSB of res (sign bit) for Nflag
-    int n_flag = (res >> (reg_width - 1) & FIRST_BIT);
+    int n_flag = (res >> (r_width - 1) & FIRST_BIT);
     int z_flag = res == 0;
     int c_flag = 0;
     int v_flag = 0;
@@ -220,6 +218,23 @@ void executeDPIImmArith(state_t *state) {
   // unless set_pflags is 1, then we do not write back as this represents ZR
   if (dec_inf->rd < ZR) {
     state->registers[dec_inf->rd] = res;
+  }
+}
+
+void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
+
+}
+
+void executeDPIImm(state_t *state) {
+  const decoded_t *dec_inf = state->decode_info;
+  const uint64_t mask = dec_inf->sf? ALL_64_BITS : FIRST_32_BITS;
+  const int r_width = dec_inf->sf? 64 : 32;
+  if (dec_inf->is_Arith) {
+    executeDPIImmArith(state, r_width, mask);
+  } else if (dec_inf->is_WMove) {
+    executeDPIImmWideMove(state, r_width, mask);
+  } else {
+    fprintf(stderr, "unknown instruction");
   }
 }
 
