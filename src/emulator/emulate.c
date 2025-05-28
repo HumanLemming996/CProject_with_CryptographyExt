@@ -76,6 +76,28 @@ uint32_t fetchInstruction(state_t *state) {
   return instruction;
 }
 
+void decodeBranch(state_t *state) {
+  uint32_t instruction = state->instruction;
+  switch (instruction & 0xE0000000) {
+    case 0x6:
+      state->decode_info->xn = (instruction >> 5) & 0x1F;
+      state->decode_info->is_Reg = 1;
+
+    case 0x2:
+      int32_t simm19 = (instruction << 8) >> 8;
+      state->decode_info->offset = (int64_t)simm19 * 4;
+      state->decode_info->cond = instruction & 0xF;
+      state->decode_info->is_Cond = 1;
+
+    case 0x0:
+      int32_t simm26 = (instruction << 6) >> 6;
+      state->decode_info->offset = (int64_t)simm26 * 4;
+
+    default:
+      fprintf(stderr, "Unknown branch instruction");
+  }
+}
+
 void decodeGroup(state_t *state) {
   uint32_t instruction = state->instruction;
 
@@ -99,6 +121,9 @@ void decode(state_t *state) {
   // using functions pointers.
   // Maybe have instruction group as an enum, then we can use function pointers
   // to call a specific function???
+
+  // void (*decodeFuncs[4]) (state_t) = {decodeBranch, decodeSDT, decodeDPI_Reg, decodeDPI_Imm};
+  // decodeFuncs[state->instr_type] (state);
 
   // Also need to consider how to store all decoded info, potentially
   // have a struct within the state struct for decoded info.
