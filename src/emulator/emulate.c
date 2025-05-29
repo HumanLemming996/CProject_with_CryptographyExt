@@ -175,13 +175,12 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
 
   // first set the condition flags if we need to
   if (set_pflags) {
-    // first clear all the bits of PSTATE register
-    uint64_t temp_pstate = state->registers[PSTATE];
-    temp_pstate &= ~(N | Z | C | V);
+    // first set a temp pstate value to 0 (clear everything)
+    uint64_t temp_pstate = 0;
 
     // checking the MSB of res (sign bit) for Nflag
-    int n_flag = (res >> (r_width - 1) & FIRST_BIT);
-    int z_flag = res == 0;
+    temp_pstate =(res >> (r_width - 1) & FIRST_BIT)?temp_pstate|N : temp_pstate;
+    temp_pstate = res == 0 ? temp_pstate | Z : temp_pstate;
     int c_flag = 0;
     int v_flag = 0;
 
@@ -200,12 +199,6 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     }
 
     // now we need to set pstate register
-    if (n_flag) {
-      temp_pstate |= N;
-    }
-    if (z_flag) {
-      temp_pstate |= Z;
-    }
     if (c_flag) {
       temp_pstate |= C;
     }
