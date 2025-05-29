@@ -12,6 +12,8 @@ state_t *newState() {
   state->memory = calloc(MEMORY_SIZE, sizeof(uint8_t));
   state->decode_info = malloc(sizeof(decoded_t));
 
+  state->registers[PSTATE] |= Z;
+
   state->instruction = 0;
 
   state->fetched = 0;
@@ -28,7 +30,12 @@ void printState(state_t *state) {
   }
 
   printf("PC: %016x\n", state->registers[PC]);
-  printf("PSTATE: %016x\n", state->registers[PSTATE]);
+  printf("PSTATE: ");
+  uint64_t PSTATE_Reg = state->registers[PSTATE];
+  printf(PSTATE_Reg & N ? "N" : "-");
+  printf(PSTATE_Reg & Z ? "Z" : "-");
+  printf(PSTATE_Reg & C ? "C" : "-");
+  printf(PSTATE_Reg & V ? "V\n" : "-\n");
 
   printf("Non-zero Memory:\n");
   uint32_t i = 0;
@@ -50,7 +57,8 @@ void loadBinary(state_t *state, char* fileName) {
 
   FILE *binary_file = fopen(fileName, "rb");
   if (binary_file == NULL) {
-    stderr("File does not exist.");
+    fprintf(stderr, "Error: File does not exist.\n");
+    exit(EXIT_FAILURE);
   }
 
   fseek(binary_file, 0, SEEK_END);  // sets pointer to end of file
@@ -76,11 +84,95 @@ uint32_t fetchInstruction(state_t *state) {
   return instruction;
 }
 
+int checkCond(state_t *state) {
+  uint64_t PSTATE_Reg = state->registers[PC];
+  int ZFlag = (PSTATE_Reg & Z) ? 1 : 0;
+  int NFlag = (PSTATE_Reg & N) ? 1 : 0;
+  int VFlag = (PSTATE_Reg & V) ? 1 : 0;
+  switch (state->decode_info->cond) {
+    case 0x0:
+      if (ZFlag) {
+        return 1;
+      }
+    case 0x1:
+      if (!ZFlag) {
+        return 1;
+      }
+    case 0xA:
+      if (NFlag == VFlag) {
+        return 1;
+      }
+    case 0xB:
+      if (NFlag != VFlag) {
+        return 1;
+      }
+    case 0xC:
+      if (!ZFlag & (NFlag == VFlag)) {
+        return 1;
+      }
+    case 0xD:
+      if (ZFlag | (NFlag != VFlag)) {
+        return 1;
+      }
+    case 0xE:
+      return 1;
+    default:
+      fprintf(stderr, "Unknown branch condition");
+      state->terminated = 1;
+      return 0;
+  }
+}
+
+void executeBranch(state_t *state) {
+  if (state->decode_info->is_Reg) {
+    uint64_t newPC = state->registers[state->decode_info->xn];
+    state->registers[PC] = newPC;
+  } else if (state->decode_info->is_Cond) {
+    if (checkCond(state)) {
+      state->registers[PC] += state->decode_info->offset;
+    }
+  } else {
+    state->registers[PC] += state->decode_info->offset;
+  }
+}
+
+void execute(state_t *state) {
+  // void (*executeFuncs[4]) (state_t) = {executeBranch, decodeSDT, decodeDPI_Reg, decodeDPI_Imm}
+  // decodeFuncs[state->instr_type] (state);
+}
+
+void decodeBranch(state_t *state) {
+  uint32_t instruction = state->instruction;
+  switch ((instruction & 0xE0000000) >> 29) {
+    case 0x6:
+      state->decode_info->xn = (instruction >> 5) & 0x1F;
+      state->decode_info->is_Reg = 1;
+      state->decoded = 1;
+      break;
+    case 0x2:
+      int32_t simm19 = (int32_t)(instruction << 8) >> 13;
+      state->decode_info->offset = (int64_t)simm19 * 4;
+      state->decode_info->cond = instruction & 0xF;
+      state->decode_info->is_Cond = 1;
+      state->decoded = 1;
+      break;
+    case 0x0:
+      int32_t simm26 = (int32_t)(instruction << 6) >> 6;
+      state->decode_info->offset = (int64_t)simm26 * 4;
+      state->decoded = 1;
+      break;
+    default:
+      fprintf(stderr, "Unknown branch instruction");
+      state->terminated = 1;
+      break;
+  }
+}
+
 void decodeGroup(state_t *state) {
   uint32_t instruction = state->instruction;
 
   // check if instruction is halt
-  if (instruction == 0x8a000000) {
+  if (instruction == HALT_INSTR) {
     state->terminated = 1;
   } else if (((instruction >> 26) & 0x7) == 0x5) {
     state->instr_type = BRANCH;
@@ -91,6 +183,18 @@ void decodeGroup(state_t *state) {
   } else if (((instruction >> 26) & 0x7) == 0x4) {
     state->instr_type = DPI_IMM;
   }
+}
+
+void decodeSDT(state_t *state) {
+  uint32_t instr = state->instruction;
+  decoded_t *dec_inf = state->decode_info;
+  dec_inf->sf = (instr >> 30) & FIRST_BIT;
+  dec_inf->U = (instr >> 24) & FIRST_BIT;
+  dec_inf->L = (instr >> 22) & FIRST_BIT;
+  dec_inf->operand = (instr >> 10) & FIRST_12_BITS;
+  dec_inf->xn = (instr >> 5) & FIRST_5_BITS;
+  dec_inf->rt = instr & FIRST_5_BITS;
+  // Otherwise, nothing happens, go to next decode function
 }
 
 void decodeDPIImm(state_t *state) {
@@ -267,6 +371,9 @@ void decode(state_t *state) {
   // Maybe have instruction group as an enum, then we can use function pointers
   // to call a specific function???
 
+  // void (*decodeFuncs[4]) (state_t) = {decodeBranch, decodeSDT, decodeDPI_Reg, decodeDPI_Imm};
+  // decodeFuncs[state->instr_type] (state);
+
   // Also need to consider how to store all decoded info, potentially
   // have a struct within the state struct for decoded info.
   // This means that we can then just call the correct execute function
@@ -274,7 +381,124 @@ void decode(state_t *state) {
   // all relevant information.
 }
 
+/* Sign extend an nbit binary value to 64bits
+*  Value is the bin value to be extended. Bits is the number of bits the value is in.
+*/
+int64_t signExtend(uint64_t value, int bits) {
+  if (bits >= 64 || bits <= 0) return (int64_t)value; // Value is already 64 bit or bits is not in range
 
+  uint64_t msb = value >> (bits-1);
+  uint64_t ones = ~(0ULL); // 64 bit number with all bits as one
+  uint64_t mask = ones << bits;
+  if (msb == 0) {
+    // if msb is 0, all top bits are already 0 so just return value after casting
+    return (int64_t)value;
+  } else {
+    // MSB is 1 so extend bits with 1. Since mask contain the top bits with 1, use OR with value and mask
+    return (int64_t)(value | mask);
+  }
+}
+
+// 2 Helper funcs to store and load depending on sf:
+
+// storeMem takes in memory pointer, the value from reg, an address and sf.
+// Then based on sf determine number of memory spaces for the value to be stored
+void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
+  // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
+  if (address + end > MEMORY_SIZE) {
+    fprintf(stderr, "Out of mem\n");
+    exit(EXIT_FAILURE);
+  }
+  // Put LSB in mem[address]
+  for (int i = 0; i<end; i++) {
+    mem[address + i] = (value >> (8*i)) & FIRST_8_BITS;
+  }
+}
+
+// loadReg takes in mem ptr, address and sf.
+// Traverse the adjacent mem spaces of the address and return a value which can be placed into the reg.
+uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
+  // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
+  if (address + end > MEMORY_SIZE) {
+    fprintf(stderr, "Out of mem\n");
+    exit(EXIT_FAILURE);
+  }
+  uint64_t value = 0;
+  // Add each byte one by one to value - little endian
+  for (int i = 0; i<end; i++) {
+    // In each loop shift by 8b to left and add the bits in the mem location to value
+    value |= (uint64_t)(mem[address + i]) << (8*i);
+  }
+  return value;
+}
+
+// Given a state which has decoded an SDT instr, address is returned, separating the addressing mode logic.
+uint64_t addMode(state_t *state) {
+  uint32_t instr = state->instruction;
+  decoded_t *dec_inf = state->decode_info;
+  uint64_t *regs = state->registers;
+  uint8_t isSDT = instr >> 31;
+  uint64_t address;
+
+  if (isSDT) {
+    // Single Data Transfer
+    uint64_t base = regs[dec_inf->xn];
+    uint8_t isReg = (instr >> 21) & FIRST_BIT;
+    if (dec_inf->U == 1) { // Unsigned Immediate Offset
+      uint64_t imm12 = (instr >> 10) & FIRST_12_BITS;
+      // if 64bit reg, return address as base + (imm12*8). If 32bit, return base + (imm12*4)
+      address = (dec_inf->sf == 1) ? (imm12 << 3) + base : (imm12 << 2) + base;
+    } else if (isReg) { // Register Offset
+      uint8_t xm = (instr >> 16) & FIRST_5_BITS;
+      // address = xn+xm
+      address = base + regs[xm];
+    } else { // Pre/Post Indexed
+      uint8_t I = (instr >> 11) & FIRST_BIT;
+      uint64_t simm9 = (instr >> 12) & FIRST_9_BITS;
+      int64_t offset = signExtend(simm9, 9);
+      if (I==1) {
+        address = base + offset;
+      } else {
+        address = base;
+      }
+      // Set xn = xn + offset - write back after address known
+      regs[dec_inf->xn] = base + offset;
+    }
+  } else { // Literal Load
+    uint64_t simm19 = (instr >> 5) & FIRST_19_BITS;
+    address = (signExtend(simm19, 19) << 2) + regs[PC];
+  }
+  return address;
+}
+
+void execSDT(state_t *state) {
+  uint32_t instr = state->instruction;
+  decoded_t *dec_inf = state->decode_info;
+  uint64_t *regs = state->registers;
+  uint8_t *mem = state->memory;
+  uint64_t address = addMode(state);
+  // First need to separate between Load Lit and SDT
+  uint8_t isSDT = instr >> 31;
+  uint8_t target = dec_inf->rt;
+  uint8_t isLoad = dec_inf->L;
+  uint8_t sf = dec_inf->sf;
+   // Check if 32bit or 64bit load/store
+  int end = sf ? 8 : 4;
+  if (isSDT) { // SDT
+    if (isLoad) {
+      // Load the register with value from address
+      regs[target] = loadReg(mem, address, end);
+    }
+    else { // Store Instr
+      // Store value from reg into address in mem
+      storeMem(mem, address, end, regs[target]);
+    }
+  }
+  else { // Load Literal
+    // Load the register with value from address
+    regs[target] = loadReg(mem, address, end);
+  }
+}
 
 int main(int argc, char **argv) {
   state_t *state = newState();
@@ -282,14 +506,25 @@ int main(int argc, char **argv) {
   loadBinary(state, argv[1]);
 
 /* while (!(state->terminated)) {
-    if (state->fetched) {
+    if (state->decoded) {
+      execute(state);
+    } else if (state->fetched) {
       decode(state);
     } else {
       fetch(state);
     }
   } */
 
-  printState(state);
+  if (argc > 1) {
+    FILE *fptr = freopen(argv[1], "w", stdout);
+    if (fptr == NULL) {
+      fprintf(stderr, "Failed to open output file");
+    }
+    printState(state);
+    fclose(fptr);
+  } else {
+    printState(state);
+  }
   free(state);
   return EXIT_SUCCESS;
 }
