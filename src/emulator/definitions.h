@@ -71,6 +71,50 @@ typedef struct {
     int terminated;
 } state_t;
 
+// My idea ///////////////////////////////////
+/*
+typedef struct {
+    uint8_t rt, xn, L, U, sf;
+    uint32_t operand;
+} SDT_inf;
+
+typedef struct {
+	uint8_t rd, rn, opi, opc, sf;
+    int is_Arith, is_WMove;
+    uint32_t operand;
+} DPImm_inf;
+
+typedef struct {
+    uint8_t rd, rn, rm, ra, opc, M, sf;
+    int is_Arith, is_Mul, is_BL;
+    uint32_t operand;
+} DPReg_inf;
+
+typedef struct {
+    uint8_t xn, cond;
+    uint32_t operand;
+} Branch_inf;
+
+typedef union {
+	SDT_inf SDT;
+	DPImm_inf DPImm;
+	DPReg_inf DPReg;
+	Branch_inf Branch;
+} decoded_t;
+
+typedef struct {
+    uint64_t *registers;
+    uint8_t *memory;
+    decoded_t *decode_info;
+    uint32_t instruction;
+	// acts as tag
+    instr_t instr_type;
+
+    int fetched;
+    int decoded;
+    int terminated;
+} state_t;
+*/
 
 
 #endif //DEFINITIONS_H

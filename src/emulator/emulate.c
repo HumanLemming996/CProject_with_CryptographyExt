@@ -96,21 +96,18 @@ void decodeGroup(state_t *state) {
 
 void decodeSDT(state_t *state) {
   uint32_t instr = state->instruction;
-  if (state->instr_type == SDT) {
-    decoded_t *dec_inf = state->decode_info;
-    dec_inf->sf = (instr >> 30) & FIRST_BIT;
-    dec_inf->U = (instr >> 24) & FIRST_BIT;
-    dec_inf->L = (instr >> 22) & FIRST_BIT;
-    dec_inf->operand = (instr >> 10) & FIRST_12_BITS;
-    dec_inf->xn = (instr >> 5) & FIRST_5_BITS;
-    dec_inf->rt = instr & FIRST_5_BITS;
-  }
+  decoded_t *dec_inf = state->decode_info;
+  dec_inf->sf = (instr >> 30) & FIRST_BIT;
+  dec_inf->U = (instr >> 24) & FIRST_BIT;
+  dec_inf->L = (instr >> 22) & FIRST_BIT;
+  dec_inf->operand = (instr >> 10) & FIRST_12_BITS;
+  dec_inf->xn = (instr >> 5) & FIRST_5_BITS;
+  dec_inf->rt = instr & FIRST_5_BITS;
   // Otherwise, nothing happens, go to next decode function
 }
 
 void decode(state_t *state) {
   decodeGroup(state);
-  decodeSDT(state);
 
   // After decoding group type we can call group-specific functions
   // using functions pointers.
