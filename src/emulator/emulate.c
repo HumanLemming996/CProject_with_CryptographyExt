@@ -74,23 +74,6 @@ uint32_t fetchInstruction(state_t *state) {
   return instruction;
 }
 
-void decodeGroup(state_t *state) {
-  uint32_t instruction = state->instruction;
-
-  // check if instruction is halt
-  if (instruction == 0x8a000000) {
-    state->terminated = 1;
-  } else if (((instruction >> 26) & 0x7) == 0x5) {
-    state->instr_type = BRANCH;
-  } else if (((instruction >> 25) & 0x5) == 0x4) {
-     state->instr_type = SDT;
-  } else if (((instruction >> 25) & 0x7) == 0x5) {
-    state->instr_type = DPI_REG;
-    decodeDPIReg( state );
-  } else if (((instruction >> 26) & 0x7) == 0x4) {
-    state->instr_type = DPI_IMM;
-  }
-}
 
 void decodeDPIReg(state_t *state) {
   decoded_t *info = state->decode_info;
@@ -111,9 +94,9 @@ void decodeDPIReg(state_t *state) {
 
   if (info->M == 0) {
     if ((info->opr & 0x9) == 0x8) {
-        info->is_Arith = 1;
+      info->is_Arith = 1;
     } else if ((info->opr & 0x8) == 0x0) {
-        info->is_BL = 1;
+      info->is_BL = 1;
     }
   } else if ((info->M == 1) && (info->opr == 0x8)) {
     info->is_Mul = 1;
@@ -130,6 +113,24 @@ void decodeDPIReg(state_t *state) {
   // the shift type at decode rather than at execute
   //info->shift_type = shift;
   //info->N = N;
+}
+
+void decodeGroup(state_t *state) {
+  uint32_t instruction = state->instruction;
+
+  // check if instruction is halt
+  if (instruction == 0x8a000000) {
+    state->terminated = 1;
+  } else if (((instruction >> 26) & 0x7) == 0x5) {
+    state->instr_type = BRANCH;
+  } else if (((instruction >> 25) & 0x5) == 0x4) {
+     state->instr_type = SDT;
+  } else if (((instruction >> 25) & 0x7) == 0x5) {
+    state->instr_type = DPI_REG;
+    decodeDPIReg( state );
+  } else if (((instruction >> 26) & 0x7) == 0x4) {
+    state->instr_type = DPI_IMM;
+  }
 }
 
 void decode(state_t *state) {
