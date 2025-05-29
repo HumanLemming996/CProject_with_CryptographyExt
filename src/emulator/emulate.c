@@ -73,13 +73,12 @@ void incrementPC(state_t *state) {
   state->registers[PC] += PC_INCREMENT;
 }
 
-uint32_t fetchInstruction(state_t *state) {
+uint32_t fetch(state_t *state) {
   uint32_t instruction = state->memory[state->registers[PC]] |
                          state->memory[state->registers[PC] + 1] << 8  |
                          state->memory[state->registers[PC] + 2] << 16 |
                          state->memory[state->registers[PC] + 3] << 24;
   state->instruction = instruction;
-  incrementPC(state);
   state->fetched = 1;
   return instruction;
 }
@@ -136,10 +135,7 @@ void executeBranch(state_t *state) {
   }
 }
 
-void execute(state_t *state) {
-  // void (*executeFuncs[4]) (state_t) = {executeBranch, decodeSDT, decodeDPI_Reg, decodeDPI_Imm}
-  // decodeFuncs[state->instr_type] (state);
-}
+
 
 void decodeBranch(state_t *state) {
   uint32_t instruction = state->instruction;
@@ -147,19 +143,16 @@ void decodeBranch(state_t *state) {
     case 0x6:
       state->decode_info->xn = (instruction >> 5) & 0x1F;
       state->decode_info->is_Reg = 1;
-      state->decoded = 1;
       break;
     case 0x2:
       int32_t simm19 = (int32_t)(instruction << 8) >> 13;
       state->decode_info->offset = (int64_t)simm19 * 4;
       state->decode_info->cond = instruction & 0xF;
       state->decode_info->is_Cond = 1;
-      state->decoded = 1;
       break;
     case 0x0:
       int32_t simm26 = (int32_t)(instruction << 6) >> 6;
       state->decode_info->offset = (int64_t)simm26 * 4;
-      state->decoded = 1;
       break;
     default:
       fprintf(stderr, "Unknown branch instruction");
@@ -408,19 +401,9 @@ void executeDPIImm(state_t *state) {
 
 void decode(state_t *state) {
   decodeGroup(state);
-  // After decoding group type we can call group-specific functions
-  // using functions pointers.
-  // Maybe have instruction group as an enum, then we can use function pointers
-  // to call a specific function???
-
-  // void (*decodeFuncs[4]) (state_t) = {decodeBranch, decodeSDT, decodeDPI_Reg, decodeDPI_Imm};
-  // decodeFuncs[state->instr_type] (state);
-
-  // Also need to consider how to store all decoded info, potentially
-  // have a struct within the state struct for decoded info.
-  // This means that we can then just call the correct execute function
-  // and pass in the state, which will contain the 'decoded' struct that has
-  // all relevant information.
+  void (*decodeFuncs[4]) (state_t*) = {decodeBranch, decodeSDT, decodeDPIReg, decodeDPIImm};
+  decodeFuncs[state->instr_type] (state);
+  state->decoded = 1;
 }
 
 /* Sign extend an nbit binary value to 64bits
@@ -656,20 +639,29 @@ void execSDT(state_t *state) {
     regs[target] = loadReg(mem, address, end);
   }
 }
+
+void execute(state_t *state) {
+  void (*executeFuncs[4]) (state_t*) = {executeBranch, execSDT, executeDPIReg, executeDPIImm};
+  executeFuncs[state->instr_type] (state);
+  state->fetched = 0;
+  state->decoded = 0;
+}
+
 int main(int argc, char **argv) {
   state_t *state = newState();
 
   loadBinary(state, argv[1]);
 
-/* while (!(state->terminated)) {
+  while (!(state->terminated)) {
+    fetch(state);
+    incrementPC(state);
+    if (state->fetched) {
+      decode(state);
+    }
     if (state->decoded) {
       execute(state);
-    } else if (state->fetched) {
-      decode(state);
-    } else {
-      fetch(state);
     }
-  } */
+  }
 
   if (argc > 1) {
     FILE *fptr = freopen(argv[1], "w", stdout);
