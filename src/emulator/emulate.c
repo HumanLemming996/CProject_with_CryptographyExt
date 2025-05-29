@@ -12,6 +12,8 @@ state_t *newState() {
   state->memory = calloc(MEMORY_SIZE, sizeof(uint8_t));
   state->decode_info = malloc(sizeof(decoded_t));
 
+  state->registers[PSTATE] |= Z;
+
   state->instruction = 0;
 
   state->fetched = 0;
@@ -28,7 +30,12 @@ void printState(state_t *state) {
   }
 
   printf("PC: %016x\n", state->registers[PC]);
-  printf("PSTATE: %016x\n", state->registers[PSTATE]);
+  printf("PSTATE: ");
+  uint64_t PSTATE_Reg = state->registers[PSTATE];
+  printf(PSTATE_Reg & N ? "N" : "-");
+  printf(PSTATE_Reg & Z ? "Z" : "-");
+  printf(PSTATE_Reg & C ? "C" : "-");
+  printf(PSTATE_Reg & V ? "V\n" : "-\n");
 
   printf("Non-zero Memory:\n");
   uint32_t i = 0;
@@ -50,7 +57,7 @@ void loadBinary(state_t *state, char* fileName) {
 
   FILE *binary_file = fopen(fileName, "rb");
   if (binary_file == NULL) {
-    stderr("File does not exist.");
+    printf(stderr, "File does not exist.");
   }
 
   fseek(binary_file, 0, SEEK_END);  // sets pointer to end of file
