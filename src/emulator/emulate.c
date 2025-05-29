@@ -57,7 +57,7 @@ void loadBinary(state_t *state, char* fileName) {
 
   FILE *binary_file = fopen(fileName, "rb");
   if (binary_file == NULL) {
-    printf(stderr, "File does not exist.");
+    fprintf(stderr, "File does not exist.");
   }
 
   fseek(binary_file, 0, SEEK_END);  // sets pointer to end of file
