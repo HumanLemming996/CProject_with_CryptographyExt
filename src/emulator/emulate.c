@@ -179,7 +179,7 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     uint64_t temp_pstate = 0;
 
     // checking the MSB of res (sign bit) for Nflag
-    temp_pstate =(res >> (r_width - 1) & FIRST_BIT)?temp_pstate|N : temp_pstate;
+    temp_pstate =(res >> (r_width - 1) & FIRST_BIT)?temp_pstate|N: temp_pstate;
     temp_pstate = res == 0 ? temp_pstate | Z : temp_pstate;
     int c_flag = 0;
     int v_flag = 0;

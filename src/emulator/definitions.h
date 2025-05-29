@@ -81,6 +81,18 @@ typedef struct {
     int terminated;
 } state_t;
 
+typedef enum {
+    ADD,
+    ADDS,
+    SUB,
+    SUBS,
+} dpi_arith_ins;
+
+typedef enum {
+    MOVN = 0,
+    MOVZ = 2,
+    MOVK = 3,
+} dpi_wmov_ins;
 
 
 #endif //DEFINITIONS_H
