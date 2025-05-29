@@ -22,6 +22,12 @@
 
 #define HALT_INSTR 0x8a000000
 
+// PSTATE Flags
+#define N 0x80000000
+#define Z 0x40000000
+#define C 0x20000000
+#define V 0x10000000
+
 typedef enum {
     BRANCH,
     SDT,
