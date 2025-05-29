@@ -128,6 +128,11 @@ void executeBranch(state_t *state) {
   }
 }
 
+void execute(state_t *state) {
+  // void (*executeFuncs[4]) (state_t) = {executeBranch, decodeSDT, decodeDPI_Reg, decodeDPI_Imm}
+  // decodeFuncs[state->instr_type] (state);
+}
+
 void decodeBranch(state_t *state) {
   uint32_t instruction = state->instruction;
   switch ((instruction & 0xE0000000) >> 29) {
@@ -195,7 +200,9 @@ int main(int argc, char **argv) {
 
 
 /* while (!(state->terminated)) {
-    if (state->fetched) {
+    if (state->decoded) {
+      execute(state);
+    } else if (state->fetched) {
       decode(state);
     } else {
       fetch(state);
@@ -203,7 +210,7 @@ int main(int argc, char **argv) {
   } */
 
   if (argc > 1) {
-    FILE *fptr = freopen(argv[1], "wb", stdout);
+    FILE *fptr = freopen(argv[1], "w", stdout);
     if (fptr == NULL) {
       fprintf(stderr, "Failed to open output file");
     }
