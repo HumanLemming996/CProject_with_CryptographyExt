@@ -1,7 +1,3 @@
-//
-// Created by Gagan Gnawali on 29/05/2025.
-//
-
 #ifndef DECODE_FUNCS_H
 #define DECODE_FUNCS_H
 

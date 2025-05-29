@@ -1,7 +1,3 @@
-//
-// Created by Gagan Gnawali on 29/05/2025.
-//
-
 #ifndef EXECUTE_FUNCS_H
 #define EXECUTE_FUNCS_H
 

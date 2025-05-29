@@ -1,6 +1,3 @@
-//
-// Created by Gagan Gnawali on 29/05/2025.
-//
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -135,4 +132,22 @@ uint64_t addMode(state_t *state) {
     address = (signExtend(simm19, 19) << 2) + regs[PC];
   }
   return address;
+}
+
+state_t *newState() {
+  state_t *state = malloc(sizeof(state_t));
+
+  state->registers = calloc(NUM_REGISTERS, sizeof(uint64_t));
+  state->memory = calloc(MEMORY_SIZE, sizeof(uint8_t));
+  state->decode_info = malloc(sizeof(decoded_t));
+
+  state->registers[PSTATE] |= Z;
+
+  state->instruction = 0;
+
+  state->fetched = 0;
+  state->decoded = 0;
+  state->terminated = 0;
+
+  return state;
 }

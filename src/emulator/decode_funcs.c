@@ -3,7 +3,6 @@
 #include <stdio.h>
 #include "definitions.h"
 
-
 void decodeBranch(state_t *state) {
   uint32_t instruction = state->instruction;
   switch ((instruction & 0xE0000000) >> 29) {

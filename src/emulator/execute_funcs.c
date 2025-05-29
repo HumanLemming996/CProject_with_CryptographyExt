@@ -1,6 +1,3 @@
-//
-// Created by Gagan Gnawali on 29/05/2025.
-//
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdio.h>
