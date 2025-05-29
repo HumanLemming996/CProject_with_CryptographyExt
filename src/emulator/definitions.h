@@ -54,6 +54,8 @@ typedef struct {
 
     uint8_t sf;
     uint8_t sh;
+
+    uint8_t hw;
     // 14 bytes
     // for sh, apply fist during decode and then save shifted value in operand
     int is_Arith;

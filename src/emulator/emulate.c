@@ -130,7 +130,8 @@ void decodeDPIImm(state_t *state) {
       if (!dec_inf->sf && hw > 1) {
         fprintf(stderr, "unknown instruciton");
       }
-      dec_inf->operand = operand << (hw * 16);
+      dec_inf->operand = operand;
+      dec_inf->hw = hw;
     }
   }
 }
@@ -222,7 +223,35 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
 }
 
 void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
+  const decoded_t *dec_inf = state->decode_info;
+  uint64_t operand = ((uint64_t) dec_inf->operand) << (dec_inf->hw * 16);
 
+  switch (dec_inf->opc) {
+    // case 0 - movn
+    case (0):
+      operand = (~operand) & mask;
+      break;
+
+    // case 2 - movz
+    case (2):
+      operand &= mask;
+      break;
+
+    // case 3 - movk
+    case (3):
+      uint64_t rd_value = state->registers[dec_inf->rd];
+      uint64_t clear_mask = ((uint64_t) FIRST_16_BITS) << (dec_inf->hw * 16);
+      rd_value = (rd_value & ~clear_mask) | operand;
+      operand = rd_value & mask;
+      break;
+    default:
+      fprintf(stderr, "Unknown instruction");
+  }
+
+  // write back to the register rd
+  if (dec_inf->rd < ZR) {
+    state->registers[dec_inf->rd] = operand;
+  }
 }
 
 void executeDPIImm(state_t *state) {
