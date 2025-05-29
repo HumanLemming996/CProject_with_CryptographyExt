@@ -13,14 +13,22 @@
 #define PSTATE 34 //need to define a way to set each state
 
 // FIRST_BITS
-#define FIRST_BIT 0x1
-#define FIRST_5_BITS 0x1F
 #define FIRST_8_BITS 0xFF
 #define FIRST_9_BITS 0x1FF
-#define FIRST_12_BITS 0xFFF
 #define FIRST_19_BITS 0x7FFFF
 
 #define HALT_INSTR 0x8a000000
+
+// bitmasks to retrieve certain bits from the instruction
+#define FIRST_BIT     0x00000001
+#define FIRST_2_BITS  0x00000003
+#define FIRST_3_BITS  0x00000007
+#define FIRST_5_BITS  0x0000001f
+#define FIRST_12_BITS 0x00000fff
+#define FIRST_16_BITS 0x0000ffff
+#define FIRST_32_BITS 0xffffffff
+#define ALL_64_BITS   0xffffffffffffffff
+
 
 // PSTATE Flags
 #define N 0x80000000
@@ -52,6 +60,9 @@ typedef struct {
     uint8_t cond;
 
     uint8_t sf;
+    uint8_t sh;
+
+    uint8_t hw;
     int64_t offset;
     // 14 bytes
     // for sh, apply fist during decode and then save shifted value in operand
@@ -124,6 +135,18 @@ typedef struct {
     int terminated;
 } state_t;
 */
+typedef enum {
+    ADD,
+    ADDS,
+    SUB,
+    SUBS,
+} dpi_arith_ins;
+
+typedef enum {
+    MOVN = 0,
+    MOVZ = 2,
+    MOVK = 3,
+} dpi_wmov_ins;
 
 
 #endif //DEFINITIONS_H
