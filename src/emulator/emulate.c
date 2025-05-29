@@ -73,14 +73,18 @@ void incrementPC(state_t *state) {
   state->registers[PC] += PC_INCREMENT;
 }
 
-uint32_t fetch(state_t *state) {
+void fetch(state_t *state) {
+  if (state->registers[PC] >= MEMORY_SIZE - 3) {
+    state->terminated = 1;
+    fprintf(stderr, "PC address out of memory range");
+    return;
+  }
   uint32_t instruction = state->memory[state->registers[PC]] |
                          state->memory[state->registers[PC] + 1] << 8  |
                          state->memory[state->registers[PC] + 2] << 16 |
                          state->memory[state->registers[PC] + 3] << 24;
   state->instruction = instruction;
   state->fetched = 1;
-  return instruction;
 }
 
 
