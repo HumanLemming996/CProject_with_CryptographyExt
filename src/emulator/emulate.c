@@ -326,7 +326,7 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     // now to check for unsigned overflow/underflow for Cflag
     if (dec_inf->opc == 1 && (res < rn_value || res < operand_2)) {
       c_flag = 1;
-    } else if (dec_inf->opc == 4 && (res > rn_value || res > operand_2)) {
+    } else if (dec_inf->opc == 3 && (res > rn_value || res > operand_2)) {
       c_flag = 1;
     }
 
@@ -428,16 +428,16 @@ int64_t signExtend(uint64_t value, int bits) {
 
 void executeDPIReg(state_t *state) {
   decoded_t *info = state->decode_info;
-  uint64_t rn_val = state->registers[info->rn];
+  int64_t rn_val = state->registers[info->rn];
   uint64_t rm_val = state->registers[info->rm];
-  uint64_t op2 = rm_val;
-  uint64_t carry;
-  uint64_t result = 0;
+  int64_t op2 = rm_val;
+  uint64_t carry =  0;
+  int64_t result = 0;
   int set_pflags = 0;
 
   if (info->sf == 0) {
-    rn_val &= 0xFFFFFFFF;
-    rm_val &= 0xFFFFFFFF;
+    rn_val &= FIRST_32_BITS;
+    rm_val &= FIRST_32_BITS;
   }
 
   uint8_t width = (info->sf == 0) ? 32 : 64;
@@ -496,7 +496,7 @@ void executeDPIReg(state_t *state) {
     uint64_t ra_val = state->registers[info->ra];
 
     if (info->sf == 0) {
-      ra_val &= 0xFFFFFFFF;
+      ra_val &= FIRST_32_BITS;
     }
 
     uint8_t x_bit = (info->operand >> 5) & 0x1;
@@ -507,7 +507,7 @@ void executeDPIReg(state_t *state) {
   }
 
   if (info->sf == 0) {
-    result &= 0xFFFFFFFF;
+    result &= FIRST_32_BITS;
   }
 
   if (info->rd != ZR) {
@@ -535,7 +535,15 @@ void executeDPIReg(state_t *state) {
       } else {
         pstate &= ~C;
       }
-      // need overflow same as the IMM instructions
+
+      if (rn_val > 0 && op2 > 0 && result < 0) {
+        pstate |= V;
+      } else if (rn_val < 0 && op2 < 0 && result > 0) {
+        pstate |= V;
+      } else {
+        pstate &= ~V;
+      }
+
     } else if (info->is_BL) {
       pstate &= ~(C | V);
     }
