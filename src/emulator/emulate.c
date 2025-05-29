@@ -12,6 +12,8 @@ state_t *newState() {
   state->memory = calloc(MEMORY_SIZE, sizeof(uint8_t));
   state->decode_info = malloc(sizeof(decoded_t));
 
+  state->registers[PSTATE] |= Z;
+
   state->instruction = 0;
 
   state->fetched = 0;
@@ -28,7 +30,12 @@ void printState(state_t *state) {
   }
 
   printf("PC: %016x\n", state->registers[PC]);
-  printf("PSTATE: %016x\n", state->registers[PSTATE]);
+  printf("PSTATE: ");
+  uint64_t PSTATE_Reg = state->registers[PSTATE];
+  printf(PSTATE_Reg & N ? "N" : "-");
+  printf(PSTATE_Reg & Z ? "Z" : "-");
+  printf(PSTATE_Reg & C ? "C" : "-");
+  printf(PSTATE_Reg & V ? "V\n" : "-\n");
 
   printf("Non-zero Memory:\n");
   uint32_t i = 0;
@@ -77,6 +84,90 @@ uint32_t fetchInstruction(state_t *state) {
   return instruction;
 }
 
+int checkCond(state_t *state) {
+  uint64_t PSTATE_Reg = state->registers[PC];
+  int ZFlag = (PSTATE_Reg & Z) ? 1 : 0;
+  int NFlag = (PSTATE_Reg & N) ? 1 : 0;
+  int VFlag = (PSTATE_Reg & V) ? 1 : 0;
+  switch (state->decode_info->cond) {
+    case 0x0:
+      if (ZFlag) {
+        return 1;
+      }
+    case 0x1:
+      if (!ZFlag) {
+        return 1;
+      }
+    case 0xA:
+      if (NFlag == VFlag) {
+        return 1;
+      }
+    case 0xB:
+      if (NFlag != VFlag) {
+        return 1;
+      }
+    case 0xC:
+      if (!ZFlag & (NFlag == VFlag)) {
+        return 1;
+      }
+    case 0xD:
+      if (ZFlag | (NFlag != VFlag)) {
+        return 1;
+      }
+    case 0xE:
+      return 1;
+    default:
+      fprintf(stderr, "Unknown branch condition");
+      state->terminated = 1;
+      return 0;
+  }
+}
+
+void executeBranch(state_t *state) {
+  if (state->decode_info->is_Reg) {
+    uint64_t newPC = state->registers[state->decode_info->xn];
+    state->registers[PC] = newPC;
+  } else if (state->decode_info->is_Cond) {
+    if (checkCond(state)) {
+      state->registers[PC] += state->decode_info->offset;
+    }
+  } else {
+    state->registers[PC] += state->decode_info->offset;
+  }
+}
+
+void execute(state_t *state) {
+  // void (*executeFuncs[4]) (state_t) = {executeBranch, decodeSDT, decodeDPI_Reg, decodeDPI_Imm}
+  // decodeFuncs[state->instr_type] (state);
+}
+
+void decodeBranch(state_t *state) {
+  uint32_t instruction = state->instruction;
+  switch ((instruction & 0xE0000000) >> 29) {
+    case 0x6:
+      state->decode_info->xn = (instruction >> 5) & 0x1F;
+      state->decode_info->is_Reg = 1;
+      state->decoded = 1;
+      break;
+    case 0x2:
+      int32_t simm19 = (int32_t)(instruction << 8) >> 13;
+      state->decode_info->offset = (int64_t)simm19 * 4;
+      state->decode_info->cond = instruction & 0xF;
+      state->decode_info->is_Cond = 1;
+      state->decoded = 1;
+      break;
+    case 0x0:
+      int32_t simm26 = (int32_t)(instruction << 6) >> 6;
+      state->decode_info->offset = (int64_t)simm26 * 4;
+      state->decoded = 1;
+      break;
+    default:
+      fprintf(stderr, "Unknown branch instruction");
+      state->terminated = 1;
+      break;
+  }
+}
+
 void decodeGroup(state_t *state) {
   uint32_t instruction = state->instruction;
 
@@ -108,11 +199,13 @@ void decodeSDT(state_t *state) {
 
 void decode(state_t *state) {
   decodeGroup(state);
-
   // After decoding group type we can call group-specific functions
   // using functions pointers.
   // Maybe have instruction group as an enum, then we can use function pointers
   // to call a specific function???
+
+  // void (*decodeFuncs[4]) (state_t) = {decodeBranch, decodeSDT, decodeDPI_Reg, decodeDPI_Imm};
+  // decodeFuncs[state->instr_type] (state);
 
   // Also need to consider how to store all decoded info, potentially
   // have a struct within the state struct for decoded info.
@@ -245,28 +338,26 @@ int main(int argc, char **argv) {
 
   loadBinary(state, argv[1]);
 
-// Isnt this a 2 stage cycle fetch-exec - so less efficient
 /* while (!(state->terminated)) {
-    if (state->fetched) {
-      decode(state);
+    if (state->decoded) {
       execute(state);
-      state->fetched = 0;
+    } else if (state->fetched) {
+      decode(state);
     } else {
       fetch(state);
     }
   } */
 
-// Simpler cycle since only 1 sequential cycle unless we need pipelining for cycles
-// Where decode is just all the decodes for each instr, i.e decodeSDT, decodeDPImm etc
-// Likewise for execute
-/*  while (!(state->terminated)) {
-      fetchInstruction(state);
-      // decode(state);
-      // execute(state);
+  if (argc > 1) {
+    FILE *fptr = freopen(argv[1], "w", stdout);
+    if (fptr == NULL) {
+      fprintf(stderr, "Failed to open output file");
+    }
+    printState(state);
+    fclose(fptr);
+  } else {
+    printState(state);
   }
-*/
-
-  printState(state);
   free(state);
   return EXIT_SUCCESS;
 }
