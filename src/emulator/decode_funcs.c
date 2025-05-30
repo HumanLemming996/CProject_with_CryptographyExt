@@ -78,6 +78,7 @@ void decodeGroup(state_t *state) {
   if (instruction == HALT_INSTR) {
     state->terminated = 1;
     state->instr_type = HALT;
+    state->registers[PC] -= 4;
   } else if (((instruction >> 26) & 0x7) == 0x5) {
     state->instr_type = BRANCH;
   } else if (((instruction >> 25) & 0x5) == 0x4) {

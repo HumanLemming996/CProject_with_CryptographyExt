@@ -11,10 +11,10 @@ void executeBranch(state_t *state) {
     state->registers[PC] = newPC;
   } else if (state->decode_info->is_Cond) {
     if (checkCond(state)) {
-      state->registers[PC] += state->decode_info->offset;
+      state->registers[PC] += state->decode_info->offset - 4;
     }
   } else {
-    state->registers[PC] += state->decode_info->offset;
+    state->registers[PC] += state->decode_info->offset - 4;
   }
 }
 
