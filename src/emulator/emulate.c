@@ -5,6 +5,7 @@
 #include "decode_funcs.h"
 #include "execute_funcs.h"
 #include "io_funcs.h"
+#include "utility_funcs.h"
 
 void incrementPC(state_t *state) {
   state->registers[PC] += PC_INCREMENT;
