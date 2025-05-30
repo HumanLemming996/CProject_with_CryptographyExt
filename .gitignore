@@ -36,3 +36,4 @@ assemble
 *.idea/
 emulate.dSYM/
 CMakeLists.txt
+.cbuild

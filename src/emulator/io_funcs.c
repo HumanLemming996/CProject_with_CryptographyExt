@@ -7,10 +7,10 @@
 void printState(state_t *state) {
   printf("Registers:\n");
   for (int i = 0; i<31; i++) {
-    printf("X%02d: %016x\n", i, state->registers[i]);
+    printf("X%02d= %016x\n", i, state->registers[i]);
   }
 
-  printf("PC: %016x\n", state->registers[PC]);
+  printf("PC= %016x\n", state->registers[PC]);
   printf("PSTATE: ");
   uint64_t PSTATE_Reg = state->registers[PSTATE];
   printf(PSTATE_Reg & N ? "N" : "-");

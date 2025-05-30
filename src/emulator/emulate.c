@@ -46,12 +46,11 @@ void execute(state_t *state) {
 int main(int argc, char **argv) {
   state_t *state = newState();
 
-  loadBinary(state, "C:/Users/kushm/Documents/Uni/PPTs/C Project/armv8_testsuite/test/expected_results/branch/b3_exp.bin");
+  loadBinary(state, argv[1]);
 
   while (!(state->terminated)) {
     fetch(state);
     incrementPC(state);
-    printf("%x\n", state->registers[PC]);
     if (state->fetched) {
       decode(state);
     }
@@ -62,7 +61,7 @@ int main(int argc, char **argv) {
 
   if (argc > 1) {
     char fileName[100];
-    snprintf(fileName, sizeof(fileName), "%s.out", argv[1]);
+    snprintf(fileName, sizeof(fileName), "%s", argv[2]);
     FILE *fptr = freopen(fileName, "w", stdout);
     if (fptr == NULL) {
       fprintf(stderr, "Failed to open output file");
