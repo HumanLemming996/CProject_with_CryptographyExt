@@ -39,7 +39,8 @@ typedef enum {
     BRANCH,
     SDT,
     DPI_REG,
-    DPI_IMM
+    DPI_IMM,
+    HALT
 } instr_t;
 //
 // typedef struct {

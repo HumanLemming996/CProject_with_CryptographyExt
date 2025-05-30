@@ -5,6 +5,7 @@
 #include "decode_funcs.h"
 #include "execute_funcs.h"
 #include "io_funcs.h"
+#include "utility_funcs.h"
 
 void incrementPC(state_t *state) {
   state->registers[PC] += PC_INCREMENT;
@@ -28,8 +29,10 @@ void fetch(state_t *state) {
 void decode(state_t *state) {
   decodeGroup(state);
   void (*decodeFuncs[4]) (state_t*) = {decodeBranch, decodeSDT, decodeDPIReg, decodeDPIImm};
-  decodeFuncs[state->instr_type] (state);
-  state->decoded = 1;
+  if (state->instr_type != HALT) {
+    decodeFuncs[state->instr_type] (state);
+    state->decoded = 1;
+  }
 }
 
 
@@ -43,7 +46,7 @@ void execute(state_t *state) {
 int main(int argc, char **argv) {
   state_t *state = newState();
 
-  loadBinary(state, argv[1]);
+  loadBinary(state, argv[0]);
 
   while (!(state->terminated)) {
     fetch(state);
@@ -57,7 +60,9 @@ int main(int argc, char **argv) {
   }
 
   if (argc > 1) {
-    FILE *fptr = freopen(argv[1], "w", stdout);
+    char fileName[100];
+    snprintf(fileName, sizeof(fileName), "%s.out", argv[1]);
+    FILE *fptr = freopen(fileName, "w", stdout);
     if (fptr == NULL) {
       fprintf(stderr, "Failed to open output file");
     }

@@ -6,19 +6,23 @@
 void decodeBranch(state_t *state) {
   uint32_t instruction = state->instruction;
   switch ((instruction & 0xE0000000) >> 29) {
-    case 0x6:
+    case 6:
       state->decode_info->xn = (instruction >> 5) & 0x1F;
       state->decode_info->is_Reg = 1;
+      state->decode_info->is_Cond = 0;
       break;
-    case 0x2:
+    case 2:
       int32_t simm19 = (int32_t)(instruction << 8) >> 13;
       state->decode_info->offset = (int64_t)simm19 * 4;
       state->decode_info->cond = instruction & 0xF;
       state->decode_info->is_Cond = 1;
+      state->decode_info->is_Reg = 0;
       break;
-    case 0x0:
+    case 0:
       int32_t simm26 = (int32_t)(instruction << 6) >> 6;
       state->decode_info->offset = (int64_t)simm26 * 4;
+      state->decode_info->is_Cond = 0;
+      state->decode_info->is_Reg = 0;
       break;
     default:
       fprintf(stderr, "Unknown branch instruction");
@@ -73,6 +77,7 @@ void decodeGroup(state_t *state) {
   // check if instruction is halt
   if (instruction == HALT_INSTR) {
     state->terminated = 1;
+    state->instr_type = HALT;
   } else if (((instruction >> 26) & 0x7) == 0x5) {
     state->instr_type = BRANCH;
   } else if (((instruction >> 25) & 0x5) == 0x4) {
