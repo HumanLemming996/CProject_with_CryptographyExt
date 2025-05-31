@@ -212,7 +212,7 @@ void executeDPIReg(state_t *state) {
       case 3:
         result = rn_val - op2;
         set_pflags = 1;
-        carry = (uint64_t)rn_val >= (uint64_t)op2 ? 1 : 0;
+        carry = (uint64_t)rn_val < (uint64_t)op2 ? 1 : 0;
         break;
     }
   } else if (info->is_BL) {
@@ -272,12 +272,33 @@ void executeDPIReg(state_t *state) {
         pstate &= ~C;
       }
 
-      if (rn_val > 0 && op2 > 0 && result < 0) {
-        pstate |= V;
-      } else if (rn_val < 0 && op2 < 0 && result > 0) {
-        pstate |= V;
+      int64_t signed_rn, signed_res, signed_op2;
+      if (info->sf == 0) {
+        signed_rn = (int32_t) rn_val;
+        signed_res = (int32_t) result;
+        signed_op2 = (int32_t) op2;
       } else {
-        pstate &= ~V;
+        signed_rn = (int64_t) rn_val;
+        signed_res = (int64_t) result;
+        signed_op2 = (int64_t) op2;
+      }
+
+      if (info->opc == 1) {
+        if (signed_rn > 0 && signed_op2 > 0 && signed_res < 0) {
+          pstate |= V;
+        } else if (signed_rn < 0 && signed_op2 < 0 && signed_res > 0) {
+          pstate |= V;
+        } else {
+          pstate &= ~V;
+        }
+      } else if (info->opc == 3) {
+        if (signed_rn < 0 && signed_op2 > 0 && signed_res > 0) {
+          pstate |= V;
+        } else if (signed_rn > 0 && signed_op2 <0 && signed_res < 0) {
+          pstate |= V;
+        } else {
+          pstate &= ~V;
+        }
       }
 
     } else if (info->is_BL) {
