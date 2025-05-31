@@ -208,19 +208,24 @@ void executeDPIReg(state_t *state) {
   switch (shift_type) {
     // LSL
     case 0: op2 = rm_val << shift_amt; break;
-      // LSR
+    // LSR
     case 1: op2 = rm_val >> shift_amt; break;
-      // ASR
+    // ASR
     case 2:
       if (bit32) {
         op2 = ((int32_t)rm_val) >> shift_amt; break;
       } else {
         op2 = ((int64_t)rm_val) >> shift_amt; break;
       }
-      // ROR
+    // ROR
     case 3:
       if (info->is_BL) {
-        op2 = (rm_val >> shift_amt) | (rm_val << (width - shift_amt));
+        if (bit32) {
+          op2 = ((uint32_t)rm_val >> shift_amt) | ((uint32_t)rm_val << (32 - shift_amt));
+          op2 &= FIRST_32_BITS;
+        } else {
+          op2 = (rm_val >> shift_amt) | (rm_val << (64 - shift_amt));
+        }
       }
       break;
     default:
