@@ -382,7 +382,6 @@ void execSDT(state_t *state) {
     if (isLoad) {
       // Load the register with value from address
       regs[target] = loadReg(mem, address, end);
-	  fprintf(stderr, "isLoad: regs[target] = %lx\n", regs[target]);
     }
     else { // Store Instr
       // Store value from reg into address in mem
@@ -392,7 +391,5 @@ void execSDT(state_t *state) {
   else { // Load Literal
     // Load the register with value from address
     regs[target] = loadReg(mem, address, end);
-	fprintf(stderr, "address: %lx\n", address);
-	fprintf(stderr, "LoadLit: regs[target] = %lx\n", regs[target]);
   }
 }
