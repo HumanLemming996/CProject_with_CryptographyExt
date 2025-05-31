@@ -249,9 +249,9 @@ void executeDPIReg(state_t *state) {
     }
   }
 
-  // if (bit32) {
-  //   result = (int64_t)(int32_t)result;
-  // }
+  if (bit32) {
+    result &= FIRST_32_BITS;
+  }
 
   if (info->rd != ZR) {
     state->registers[info->rd] = result;
