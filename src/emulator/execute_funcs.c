@@ -120,7 +120,6 @@ void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
 
       // case 2 - movz
     case (2):
-      operand &= mask;
       break;
 
       // case 3 - movk
