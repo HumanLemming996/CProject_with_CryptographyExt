@@ -21,9 +21,9 @@ void executeBranch(state_t *state) {
 
 void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
   const decoded_t *dec_inf = state->decode_info;
-  const int64_t rn_value = state->registers[dec_inf->rn];
+  uint64_t rn_value = state->registers[dec_inf->rn];
   uint64_t operand_2 = dec_inf->operand;
-  int64_t res = 0;
+  uint64_t res = 0;
 
   int set_pflags = 0;
 
@@ -32,23 +32,29 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     operand_2 <<= 12;
   }
 
+  // apply 32 bit mask for 32 bit register execution
+  if (r_width == 32) {
+    operand_2 &= FIRST_32_BITS;
+    rn_value &= FIRST_32_BITS;
+  }
+
   // doing the appropriate operation based on the opc
   switch (dec_inf->opc) {
     case (0):
-      res = (rn_value + operand_2) & mask;
+      res = rn_value + operand_2;
       break;
 
     case (1):
-      res = (rn_value + operand_2) & mask;
+      res = rn_value + operand_2;
       set_pflags = 1;
       break;
 
     case (2):
-      res = (rn_value - operand_2) & mask;
+      res = rn_value - operand_2;
       break;
 
     case (3):
-      res = (rn_value - operand_2) & mask;
+      res = rn_value - operand_2;
       set_pflags = 1;
       break;
 
@@ -62,32 +68,37 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     uint64_t temp_pstate = 0;
 
     // checking the MSB of res (sign bit) for Nflag
-    temp_pstate =(res >> (r_width - 1) & FIRST_BIT)?temp_pstate|N: temp_pstate;
+    temp_pstate =(res >> (r_width - 1) & FIRST_BIT) ? temp_pstate | N : temp_pstate;
     temp_pstate = res == 0 ? temp_pstate | Z : temp_pstate;
-    int c_flag = 0;
     int v_flag = 0;
 
     // now to check for unsigned overflow/underflow for Cflag
     if (dec_inf->opc == 1 && (res < rn_value || res < operand_2)) {
-      c_flag = 1;
+      temp_pstate |= C;
     } else if (dec_inf->opc == 3 && (res > rn_value || res > operand_2)) {
-      c_flag = 1;
+      temp_pstate |= C;
     }
 
     // now to check for signed overflow/underflow for Vflag
-    if (rn_value > 0 && operand_2 > 0 && res < 0) {
-      v_flag = 1;
-    } else if (rn_value < 0 && operand_2 < 0 && res > 0) {
-      v_flag = 1;
-    }
+    // to do this we will cast variables to signed representation
+    int64_t signed_rn = r_width == 32 ? (int32_t) rn_value : (int64_t) rn_value;
+    int64_t signed_res = r_width == 32 ? (int32_t) res : (int64_t) res;
+    int64_t signed_op2 = r_width == 32 ? (int32_t) operand_2 : operand_2;
 
+    if (dec_inf->opc == 1) {
+      if (signed_rn > 0 && signed_op2 > 0 && signed_res < 0) {
+        temp_pstate |= V;
+      } else if (signed_rn < 0 && signed_op2 < 0 && signed_res > 0) {
+        temp_pstate |= V;
+      }
+    } else if (dec_inf->opc == 3) {
+      if (signed_rn < 0 && signed_op2 > 0 && signed_res > 0) {
+        temp_pstate |= V;
+      } else if (signed_rn > 0 && signed_op2 <0 && signed_res < 0) {
+        temp_pstate |= V;
+      }
+    }
     // now we need to set pstate register
-    if (c_flag) {
-      temp_pstate |= C;
-    }
-    if (v_flag) {
-      temp_pstate |= V;
-    }
     state->registers[PSTATE] = temp_pstate;
   }
 
