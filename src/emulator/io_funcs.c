@@ -7,7 +7,8 @@
 void printState(state_t *state) {
   printf("Registers:\n");
   for (int i = 0; i<31; i++) {
-    printf("X%02d= %016x\n", i, state->registers[i]);
+	// Needed to be lx since unsigned long
+    printf("X%02d= %016lx\n", i, state->registers[i]);
   }
 
   printf("PC= %016x\n", state->registers[PC]);

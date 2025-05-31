@@ -67,10 +67,12 @@ int64_t signExtend(uint64_t value, int bits) {
 // Then based on sf determine number of memory spaces for the value to be stored
 void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
   // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
+  // Comment out for debugging ///////////
   if (address + end > MEMORY_SIZE) {
     fprintf(stderr, "Out of mem\n");
     exit(EXIT_FAILURE);
   }
+  ////////////////////////////////////////
   // Put LSB in mem[address]
   for (int i = 0; i<end; i++) {
     mem[address + i] = (value >> (8*i)) & FIRST_8_BITS;
@@ -86,11 +88,14 @@ uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
     fprintf(stderr, "Out of mem\n");
     exit(EXIT_FAILURE);
   }
+  fprintf(stderr, "In loadReg\n");
   uint64_t value = 0;
   // Add each byte one by one to value - little endian
   for (int i = 0; i<end; i++) {
+	fprintf(stderr, "After OR:\n    i = %d.\n    value = %lx\n", i, value);
     // In each loop shift by 8b to left and add the bits in the mem location to value
-    value |= (uint64_t)(mem[address + i]) << (8*i);
+    value |= ((uint64_t)(mem[address + i])) << (8*i);
+	fprintf(stderr, "After OR:\n    i = %d.\n    value = %lx\n", i, value);
   }
   return value;
 }
@@ -131,6 +136,7 @@ uint64_t addMode(state_t *state) {
     uint64_t simm19 = (instr >> 5) & FIRST_19_BITS;
     address = (signExtend(simm19, 19) << 2) + regs[PC];
   }
+  fprintf(stderr, "address is %lx\n", address);
   return address;
 }
 
