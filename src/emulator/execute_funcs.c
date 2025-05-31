@@ -71,12 +71,11 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     // checking the MSB of res (sign bit) for Nflag
     temp_pstate =(res >> (r_width - 1) & FIRST_BIT) ? temp_pstate | N : temp_pstate;
     temp_pstate = res == 0 ? temp_pstate | Z : temp_pstate;
-    int v_flag = 0;
 
     // now to check for unsigned overflow/underflow for Cflag
     if (dec_inf->opc == 1 && (res < rn_value || res < operand_2)) {
       temp_pstate |= C;
-    } else if (dec_inf->opc == 3 && (res > rn_value || res > operand_2)) {
+    } else if (dec_inf->opc == 3 && (rn_value < operand_2)) {
       temp_pstate |= C;
     }
 
