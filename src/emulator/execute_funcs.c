@@ -58,7 +58,7 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
       res = (rn_value - operand_2) & mask;
       set_pflags = 1;
       if (bit32) {
-        carry = ((uint32_t)rn_value < (uint32_t)operand_2) ? 1 : 0;
+        carry = ((uint32_t)rn_value < (uint32_t)operand_2) ? 0 : 1;
       } else {
         carry = rn_value < operand_2 ? 0 : 1;
       }
@@ -247,7 +247,7 @@ void executeDPIReg(state_t *state) {
         result = rn_val - op2;
         set_pflags = 1;
         if (bit32) {
-          carry = ((uint32_t)rn_val < (uint32_t)op2) ? 1 : 0;
+          carry = ((uint32_t)rn_val < (uint32_t)op2) ? 0 : 1;
         } else {
           carry = rn_val < op2 ? 0 : 1;
         }
