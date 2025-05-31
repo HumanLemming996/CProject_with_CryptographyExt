@@ -202,8 +202,8 @@ void executeDPIReg(state_t *state) {
 
   const uint8_t width = (bit32) ? 32 : 64;
 
-  uint8_t shift_type = (state->instruction >> 22) & 0x3;
-  uint8_t shift_amt = info->operand;
+  uint8_t shift_type = (info->opr >> 1) & 0x3;
+  uint64_t shift_amt = info->operand & (width - 1);
 
   switch (shift_type) {
     // LSL
@@ -211,7 +211,12 @@ void executeDPIReg(state_t *state) {
       // LSR
     case 1: op2 = rm_val >> shift_amt; break;
       // ASR
-    case 2: op2 = ((int64_t)rm_val) >> shift_amt; break;
+    case 2:
+      if (bit32) {
+        op2 = ((int32_t)rm_val) >> shift_amt; break;
+      } else {
+        op2 = ((int64_t)rm_val) >> shift_amt; break;
+      }
       // ROR
     case 3:
       if (info->is_BL) {
@@ -256,7 +261,7 @@ void executeDPIReg(state_t *state) {
         fprintf(stderr, "Undefined Instruction");
     }
   } else if (info->is_BL) {
-    uint8_t N_bit = info->opr & 0x1;
+    int N_bit = info->opr & 0x1;
     if (N_bit) op2 = ~op2;
 
     switch (info->opc) {
@@ -351,8 +356,9 @@ void executeDPIReg(state_t *state) {
       //     pstate &= ~V;
       //   }
 
-    } else if (info->is_BL) {
-      pstate &= ~(C | V);
+    } else { //if (info->is_BL)
+      pstate &= ~C;
+      pstate &= ~V;
     }
     state->registers[PSTATE] = pstate;
   }
