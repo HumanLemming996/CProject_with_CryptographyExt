@@ -37,3 +37,4 @@ assemble
 emulate.dSYM/
 CMakeLists.txt
 .cbuild
+.DS_Store

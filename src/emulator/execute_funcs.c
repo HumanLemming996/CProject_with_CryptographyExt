@@ -21,11 +21,12 @@ void executeBranch(state_t *state) {
 
 void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
   const decoded_t *dec_inf = state->decode_info;
-  const int64_t rn_value = state->registers[dec_inf->rn];
+  const uint64_t rn_value = state->registers[dec_inf->rn];
   uint64_t operand_2 = dec_inf->operand;
-  int64_t res = 0;
-
+  uint64_t res = 0;
+  uint64_t carry = 0;
   int set_pflags = 0;
+  int bit32 = dec_inf->sf == 0;
 
   // shifting the operand if needed
   if (dec_inf->sh) {
@@ -34,22 +35,36 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
 
   // doing the appropriate operation based on the opc
   switch (dec_inf->opc) {
+    // add
     case (0):
-      res = (rn_value + operand_2) & mask;
+      res = rn_value + operand_2;
       break;
 
+    // adds
     case (1):
-      res = (rn_value + operand_2) & mask;
+      res = rn_value + operand_2;
       set_pflags = 1;
+      if (bit32) {
+        carry = ((uint32_t)rn_value + (uint32_t)operand_2) < (uint32_t) rn_value ? 1 : 0;
+      } else {
+        carry = (rn_value + operand_2) < rn_value ? 1 : 0;
+      }
       break;
 
+    // sub
     case (2):
-      res = (rn_value - operand_2) & mask;
+      res = rn_value - operand_2;
       break;
 
+    // subs
     case (3):
-      res = (rn_value - operand_2) & mask;
+      res = rn_value - operand_2;
       set_pflags = 1;
+      if (bit32) {
+        carry = ((uint32_t)rn_value < (uint32_t)operand_2) ? 1: 0;
+      } else {
+        carry = rn_value < operand_2 ? 1 : 0;
+      }
       break;
 
     default:
@@ -64,30 +79,25 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     // checking the MSB of res (sign bit) for Nflag
     temp_pstate =(res >> (r_width - 1) & FIRST_BIT)?temp_pstate|N: temp_pstate;
     temp_pstate = res == 0 ? temp_pstate | Z : temp_pstate;
-    int c_flag = 0;
-    int v_flag = 0;
+    temp_pstate = carry ? temp_pstate | C : temp_pstate;
 
-    // now to check for unsigned overflow/underflow for Cflag
-    if (dec_inf->opc == 1 && (res < rn_value || res < operand_2)) {
-      c_flag = 1;
-    } else if (dec_inf->opc == 3 && (res > rn_value || res > operand_2)) {
-      c_flag = 1;
+    int64_t srn_val, sop2, sres;
+
+    if (bit32) {
+      srn_val = (int32_t)rn_value;
+      sop2 = (int32_t)operand_2;
+      sres = (int32_t)res;
+    } else {
+      srn_val = rn_value;
+      sop2 = operand_2;
+      sres = res;
     }
 
-    // now to check for signed overflow/underflow for Vflag
-    if (rn_value > 0 && operand_2 > 0 && res < 0) {
-      v_flag = 1;
-    } else if (rn_value < 0 && operand_2 < 0 && res > 0) {
-      v_flag = 1;
-    }
-
-    // now we need to set pstate register
-    if (c_flag) {
-      temp_pstate |= C;
-    }
-    if (v_flag) {
+    if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
+      (srn_val < 0 && sop2 < 0 && sres > 0)) {
       temp_pstate |= V;
     }
+
     state->registers[PSTATE] = temp_pstate;
   }
 
