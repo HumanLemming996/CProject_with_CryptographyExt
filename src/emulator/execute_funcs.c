@@ -114,12 +114,13 @@ void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
       break;
 
       // case 3 - movk
-    case (3):
+    case (3): {
       uint64_t rd_value = state->registers[dec_inf->rd];
       uint64_t clear_mask = ((uint64_t) FIRST_16_BITS) << (dec_inf->hw * 16);
       rd_value = (rd_value & ~clear_mask) | operand;
       operand = rd_value & mask;
       break;
+    }
     default:
       fprintf(stderr, "Unknown instruction");
   }
@@ -154,10 +155,10 @@ void executeDPIReg(state_t *state) {
   int set_pflags = 0;
   int bit32 = info->sf == 0;
 
-  if (bit32) {
-    rn_val &= FIRST_32_BITS;
-    rm_val &= FIRST_32_BITS;
-  }
+  // if (bit32) {
+  //   rn_val &= FIRST_32_BITS;
+  //   rm_val &= FIRST_32_BITS;
+  // }
 
   const uint8_t width = (bit32) ? 32 : 64;
 
@@ -177,11 +178,13 @@ void executeDPIReg(state_t *state) {
         op2 = (rm_val >> shift_amt) | (rm_val << (width - shift_amt));
       }
       break;
+    default:
+      fprintf(stderr, "Undefined Instruction");
   }
 
-  if (bit32) {
-    op2 &= FIRST_32_BITS;
-  }
+  // if (bit32) {
+  //   op2 &= FIRST_32_BITS;
+  // }
 
   if (info->is_Arith) {
     switch (info->opc) {
@@ -191,7 +194,11 @@ void executeDPIReg(state_t *state) {
       case 1:
         result = rn_val + op2;
         set_pflags = 1;
-        carry = (rn_val + op2) < rn_val ? 1 : 0;
+        if (bit32) {
+          carry = ((uint32_t)rn_val + (uint32_t)op2) < (uint32_t)rn_val ? 1 : 0;
+        } else {
+          carry = (rn_val + op2) < rn_val ? 1 : 0;
+        }
         break;
       case 2:
         result = rn_val - op2;
@@ -199,7 +206,11 @@ void executeDPIReg(state_t *state) {
       case 3:
         result = rn_val - op2;
         set_pflags = 1;
-        carry = rn_val < op2 ? 1 : 0;
+        if (bit32) {
+          carry = ((uint32_t)rn_val < (uint32_t)op2) ? 1 : 0;
+        } else {
+          carry = rn_val < op2 ? 1 : 0;
+        }
         break;
       default:
         fprintf(stderr, "Undefined Instruction");
@@ -222,22 +233,22 @@ void executeDPIReg(state_t *state) {
   } else if (info->is_Mul) {
     uint64_t ra_val = state->registers[info->ra];
 
-    if (bit32) {
-      ra_val &= FIRST_32_BITS;
-    }
+    // if (bit32) {
+    //   ra_val &= FIRST_32_BITS;
+    // }
 
     uint8_t x_bit = (info->operand >> 5) & 0x1;
     switch (x_bit) {
-      case 0: result = info->ra + (rn_val * rm_val); break;
-      case 1: result = info->ra - (rn_val * rm_val); break;
+      case 0: result = ra_val + (rn_val * rm_val); break;
+      case 1: result = ra_val - (rn_val * rm_val); break;
       default:
         fprintf(stderr, "Undefined Instruction");
     }
   }
 
-  if (bit32) {
-    result &= FIRST_32_BITS;
-  }
+  // if (bit32) {
+  //   result = (int64_t)(int32_t)result;
+  // }
 
   if (info->rd != ZR) {
     state->registers[info->rd] = result;
@@ -287,6 +298,7 @@ void executeDPIReg(state_t *state) {
     } else if (info->is_BL) {
       pstate &= ~(C | V);
     }
+    state->registers[PSTATE] = pstate;
   }
 }
 
