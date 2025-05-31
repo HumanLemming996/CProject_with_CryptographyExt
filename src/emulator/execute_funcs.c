@@ -214,11 +214,12 @@ void executeDPIReg(state_t *state) {
     // ASR
     case 2:
       if (bit32) {
-        op2 = ((int32_t)rm_val) >> shift_amt; break;
+        op2 = ((int32_t)rm_val) >> shift_amt;
       } else {
-        op2 = ((int64_t)rm_val) >> shift_amt; break;
+        op2 = ((int64_t)rm_val) >> shift_amt;
       }
-    // ROR
+      break;
+      // ROR
     case 3:
       if (info->is_BL) {
         if (bit32) {
