@@ -136,7 +136,7 @@ void decodeDPIImm(state_t *state) {
       // we know operand is imm16 << (hw * 16) so rather than storing hw value
       // in state we will just do this calculation now
       const uint32_t operand = (instruction >> 5) & FIRST_16_BITS;
-      const uint32_t hw = (instruction >> 21) & FIRST_BIT;
+      const uint32_t hw = (instruction >> 21) & FIRST_2_BITS;
       // in 32 bit mode hw can only be 0 or 1
       if (!dec_inf->sf && hw > 1) {
         fprintf(stderr, "unknown instruciton");
