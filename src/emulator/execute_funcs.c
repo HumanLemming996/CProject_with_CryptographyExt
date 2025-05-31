@@ -207,12 +207,21 @@ void executeDPIReg(state_t *state) {
   uint64_t shift_amt = info->operand & (width - 1);
 
   switch (shift_type) {
-    // LSL
-    case 0: op2 = rm_val << shift_amt; break;
-    // LSR
-    case 1: op2 = rm_val >> shift_amt; break;
-    // ASR
-    case 2:
+    case 0: // LSL
+      if (bit32) {
+        op2 = ((uint32_t)rm_val << shift_amt) & FIRST_32_BITS;
+      } else {
+        op2 = rm_val << shift_amt;
+      }
+      break;
+    case 1: // LSR
+      if (bit32) {
+        op2 = ((uint32_t)rm_val) >> shift_amt;
+      } else {
+        op2 = rm_val >> shift_amt;
+      }
+      break;
+    case 2: // ASR
       if (bit32) {
         op2 = ((int32_t)rm_val) >> shift_amt;
       } else {
