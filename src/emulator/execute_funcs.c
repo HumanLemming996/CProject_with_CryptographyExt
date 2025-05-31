@@ -24,6 +24,7 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
   const int64_t rn_value = state->registers[dec_inf->rn];
   uint64_t operand_2 = dec_inf->operand;
   int64_t res = 0;
+  uint64_t bit32 = r_width == 32 ? 1 : 0;
 
   int set_pflags = 0;
 
@@ -77,12 +78,36 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
       }
     }
 
-    // now to check for signed overflow/underflow for Vflag
-    if (rn_value > 0 && operand_2 > 0 && res < 0) {
-      v_flag = 1;
-    } else if (rn_value < 0 && operand_2 < 0 && res > 0) {
-      v_flag = 1;
+    int64_t srn_val, sop2, sres;
+
+    if (bit32) {
+      srn_val = (int32_t)rn_value;
+      sop2    = (int32_t)operand_2;
+      sres    = (int32_t)res;
+    } else {
+      srn_val = rn_value;
+      sop2    = operand_2;
+      sres    = res;
     }
+
+    // now to check for signed overflow/underflow for Vflag
+    if (dec_inf->opc == 1) {
+      if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
+        (srn_val < 0 && sop2 < 0 && sres > 0)) {
+        v_flag = 1;
+      }
+    } else {
+      if ((srn_val > 0 && sop2 < 0 && sres < 0) ||
+        (srn_val < 0 && sop2 > 0 && sres > 0)) {
+        v_flag = 1;
+      }
+    }
+
+    // if (rn_value > 0 && operand_2 > 0 && res < 0) {
+    //   v_flag = 1;
+    // } else if (rn_value < 0 && operand_2 < 0 && res > 0) {
+    //   v_flag = 1;
+    // }
 
     // now we need to set pstate register
     if (c_flag) {
@@ -291,12 +316,28 @@ void executeDPIReg(state_t *state) {
         sres    = result;
       }
 
-      if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
-        (srn_val < 0 && sop2 < 0 && sres > 0)) {
-        pstate |= V;
+      if (info->opc == 1) {
+        if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
+         (srn_val < 0 && sop2 < 0 && sres > 0)) {
+          pstate |= V;
+         } else {
+           pstate &= ~V;
+         }
       } else {
-        pstate &= ~V;
+        if ((srn_val > 0 && sop2 < 0 && sres < 0) ||
+          (srn_val < 0 && sop2 > 0 && sres > 0)) {
+          pstate |= V;
+        } else {
+          pstate &= ~V;
+        }
       }
+
+      // if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
+      //   (srn_val < 0 && sop2 < 0 && sres > 0)) {
+      //   pstate |= V;
+      //   } else {
+      //     pstate &= ~V;
+      //   }
 
     } else if (info->is_BL) {
       pstate &= ~(C | V);
