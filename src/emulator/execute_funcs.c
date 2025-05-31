@@ -61,6 +61,7 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     default:
       fprintf(stderr, "Unknown Instruction");
   }
+  res &= mask;
 
   // first set the condition flags if we need to
   if (set_pflags) {
@@ -81,9 +82,16 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
 
     // now to check for signed overflow/underflow for Vflag
     // to do this we will cast variables to signed representation
-    int64_t signed_rn = r_width == 32 ? (int32_t) rn_value : (int64_t) rn_value;
-    int64_t signed_res = r_width == 32 ? (int32_t) res : (int64_t) res;
-    int64_t signed_op2 = r_width == 32 ? (int32_t) operand_2 : operand_2;
+    int64_t signed_rn, signed_res, signed_op2;
+    if (r_width == 32) {
+      signed_rn = (int32_t) rn_value;
+      signed_res = (int32_t) res;
+      signed_op2 = (int32_t) operand_2;
+    } else {
+      signed_rn = (int64_t) rn_value;
+      signed_res = (int64_t) res;
+      signed_op2 = (int64_t) operand_2;
+    }
 
     if (dec_inf->opc == 1) {
       if (signed_rn > 0 && signed_op2 > 0 && signed_res < 0) {
