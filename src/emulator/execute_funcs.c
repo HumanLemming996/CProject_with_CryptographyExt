@@ -21,9 +21,11 @@ void executeBranch(state_t *state) {
 
 void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
   const decoded_t *dec_inf = state->decode_info;
-  const int64_t rn_value = state->registers[dec_inf->rn];
+  const uint64_t rn_value = state->registers[dec_inf->rn];
   uint64_t operand_2 = dec_inf->operand;
-  int64_t res = 0;
+  uint64_t res = 0;
+  uint64_t bit32 = r_width == 32 ? 1 : 0;
+  uint64_t carry = 0;
 
   int set_pflags = 0;
 
@@ -41,6 +43,11 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     case (1):
       res = (rn_value + operand_2) & mask;
       set_pflags = 1;
+      if (bit32) {
+        carry = ((uint32_t)rn_value + (uint32_t)operand_2) < (uint32_t)rn_value ? 1 : 0;
+      } else {
+        carry = (rn_value + operand_2) < rn_value ? 1 : 0;
+      }
       break;
 
     case (2):
@@ -50,6 +57,11 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     case (3):
       res = (rn_value - operand_2) & mask;
       set_pflags = 1;
+      if (bit32) {
+        carry = ((uint32_t)rn_value < (uint32_t)operand_2) ? 0 : 1;
+      } else {
+        carry = rn_value < operand_2 ? 0 : 1;
+      }
       break;
 
     default:
@@ -64,27 +76,55 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     // checking the MSB of res (sign bit) for Nflag
     temp_pstate =(res >> (r_width - 1) & FIRST_BIT)?temp_pstate|N: temp_pstate;
     temp_pstate = res == 0 ? temp_pstate | Z : temp_pstate;
-    int c_flag = 0;
+    temp_pstate = carry ? temp_pstate | C : temp_pstate;
+    // int c_flag = 0;
     int v_flag = 0;
 
     // now to check for unsigned overflow/underflow for Cflag
-    if (dec_inf->opc == 1 && (res < rn_value || res < operand_2)) {
-      c_flag = 1;
-    } else if (dec_inf->opc == 3 && (res > rn_value || res > operand_2)) {
-      c_flag = 1;
+    // if (dec_inf->opc == 1 && (res < rn_value || res < operand_2)) {
+    //   c_flag = 1;
+    // } else if (dec_inf->opc == 3) {
+    //   c_flag = 1;
+    //   if (rn_value < operand_2) {
+    //     c_flag = 0;
+    //   }
+    // }
+
+    int64_t srn_val, sop2, sres;
+
+    if (bit32) {
+      srn_val = (int32_t)rn_value;
+      sop2    = (int32_t)operand_2;
+      sres    = (int32_t)res;
+    } else {
+      srn_val = rn_value;
+      sop2    = operand_2;
+      sres    = res;
     }
 
     // now to check for signed overflow/underflow for Vflag
-    if (rn_value > 0 && operand_2 > 0 && res < 0) {
-      v_flag = 1;
-    } else if (rn_value < 0 && operand_2 < 0 && res > 0) {
-      v_flag = 1;
+    if (dec_inf->opc == 1) {
+      if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
+        (srn_val < 0 && sop2 < 0 && sres > 0)) {
+        v_flag = 1;
+      }
+    } else {
+      if ((srn_val > 0 && sop2 < 0 && sres < 0) ||
+        (srn_val < 0 && sop2 > 0 && sres > 0)) {
+        v_flag = 1;
+      }
     }
 
+    // if (rn_value > 0 && operand_2 > 0 && res < 0) {
+    //   v_flag = 1;
+    // } else if (rn_value < 0 && operand_2 < 0 && res > 0) {
+    //   v_flag = 1;
+    // }
+
     // now we need to set pstate register
-    if (c_flag) {
-      temp_pstate |= C;
-    }
+    // if (c_flag) {
+    //   temp_pstate |= C;
+    // }
     if (v_flag) {
       temp_pstate |= V;
     }
@@ -114,12 +154,13 @@ void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
       break;
 
       // case 3 - movk
-    case (3):
+    case (3): {
       uint64_t rd_value = state->registers[dec_inf->rd];
       uint64_t clear_mask = ((uint64_t) FIRST_16_BITS) << (dec_inf->hw * 16);
       rd_value = (rd_value & ~clear_mask) | operand;
       operand = rd_value & mask;
       break;
+    }
     default:
       fprintf(stderr, "Unknown instruction");
   }
@@ -146,22 +187,23 @@ void executeDPIImm(state_t *state) {
 
 void executeDPIReg(state_t *state) {
   decoded_t *info = state->decode_info;
-  int64_t rn_val = state->registers[info->rn];
+  uint64_t rn_val = state->registers[info->rn];
   uint64_t rm_val = state->registers[info->rm];
-  int64_t op2 = rm_val;
+  uint64_t op2 = rm_val;
   uint64_t carry =  0;
-  int64_t result = 0;
+  uint64_t result = 0;
   int set_pflags = 0;
+  int bit32 = info->sf == 0;
 
-  if (info->sf == 0) {
-    rn_val &= FIRST_32_BITS;
-    rm_val &= FIRST_32_BITS;
-  }
+  // if (bit32) {
+  //   rn_val &= FIRST_32_BITS;
+  //   rm_val &= FIRST_32_BITS;
+  // }
 
-  uint8_t width = (info->sf == 0) ? 32 : 64;
+  const uint8_t width = (bit32) ? 32 : 64;
 
-  uint8_t shift_type = (state->instruction >> 22) & 0x3;
-  uint8_t shift_amt = info->operand;
+  uint8_t shift_type = (info->opr >> 1) & 0x3;
+  uint64_t shift_amt = info->operand & (width - 1);
 
   switch (shift_type) {
     // LSL
@@ -169,14 +211,25 @@ void executeDPIReg(state_t *state) {
       // LSR
     case 1: op2 = rm_val >> shift_amt; break;
       // ASR
-    case 2: op2 = ((int64_t)rm_val) >> shift_amt; break;
+    case 2:
+      if (bit32) {
+        op2 = ((int32_t)rm_val) >> shift_amt; break;
+      } else {
+        op2 = ((int64_t)rm_val) >> shift_amt; break;
+      }
       // ROR
     case 3:
       if (info->is_BL) {
         op2 = (rm_val >> shift_amt) | (rm_val << (width - shift_amt));
       }
       break;
+    default:
+      fprintf(stderr, "Undefined Instruction");
   }
+
+  // if (bit32) {
+  //   op2 &= FIRST_32_BITS;
+  // }
 
   if (info->is_Arith) {
     switch (info->opc) {
@@ -186,7 +239,11 @@ void executeDPIReg(state_t *state) {
       case 1:
         result = rn_val + op2;
         set_pflags = 1;
-        carry = ((uint64_t)rn_val + (uint64_t)op2) < rn_val ? 1 : 0;
+        if (bit32) {
+          carry = ((uint32_t)rn_val + (uint32_t)op2) < (uint32_t)rn_val ? 1 : 0;
+        } else {
+          carry = (rn_val + op2) < rn_val ? 1 : 0;
+        }
         break;
       case 2:
         result = rn_val - op2;
@@ -194,11 +251,17 @@ void executeDPIReg(state_t *state) {
       case 3:
         result = rn_val - op2;
         set_pflags = 1;
-        carry = (uint64_t)rn_val >= (uint64_t)op2 ? 1 : 0;
+        if (bit32) {
+          carry = ((uint32_t)rn_val < (uint32_t)op2) ? 0 : 1;
+        } else {
+          carry = rn_val < op2 ? 0 : 1;
+        }
         break;
+      default:
+        fprintf(stderr, "Undefined Instruction");
     }
   } else if (info->is_BL) {
-    uint8_t N_bit = info->opr & 0x1;
+    int N_bit = info->opr & 0x1;
     if (N_bit) op2 = ~op2;
 
     switch (info->opc) {
@@ -209,22 +272,26 @@ void executeDPIReg(state_t *state) {
         result = rn_val & op2;
         set_pflags = 1;
         break;
+      default:
+        fprintf(stderr, "Undefined Instruction");
     }
   } else if (info->is_Mul) {
     uint64_t ra_val = state->registers[info->ra];
 
-    if (info->sf == 0) {
-      ra_val &= FIRST_32_BITS;
-    }
+    // if (bit32) {
+    //   ra_val &= FIRST_32_BITS;
+    // }
 
     uint8_t x_bit = (info->operand >> 5) & 0x1;
     switch (x_bit) {
-      case 0: result = info->ra + (rn_val * rm_val); break;
-      case 1: result = info->ra - (rn_val * rm_val); break;
+      case 0: result = ra_val + (rn_val * rm_val); break;
+      case 1: result = ra_val - (rn_val * rm_val); break;
+      default:
+        fprintf(stderr, "Undefined Instruction");
     }
   }
 
-  if (info->sf == 0) {
+  if (bit32) {
     result &= FIRST_32_BITS;
   }
 
@@ -254,17 +321,46 @@ void executeDPIReg(state_t *state) {
         pstate &= ~C;
       }
 
-      if (rn_val > 0 && op2 > 0 && result < 0) {
-        pstate |= V;
-      } else if (rn_val < 0 && op2 < 0 && result > 0) {
-        pstate |= V;
+      int64_t srn_val, sop2, sres;
+
+      if (bit32) {
+        srn_val = (int32_t)rn_val;
+        sop2    = (int32_t)op2;
+        sres    = (int32_t)result;
       } else {
-        pstate &= ~V;
+        srn_val = rn_val;
+        sop2    = op2;
+        sres    = result;
       }
 
-    } else if (info->is_BL) {
-      pstate &= ~(C | V);
+      if (info->opc == 1) {
+        if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
+         (srn_val < 0 && sop2 < 0 && sres > 0)) {
+          pstate |= V;
+         } else {
+           pstate &= ~V;
+         }
+      } else {
+        if ((srn_val > 0 && sop2 < 0 && sres < 0) ||
+          (srn_val < 0 && sop2 > 0 && sres > 0)) {
+          pstate |= V;
+        } else {
+          pstate &= ~V;
+        }
+      }
+
+      // if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
+      //   (srn_val < 0 && sop2 < 0 && sres > 0)) {
+      //   pstate |= V;
+      //   } else {
+      //     pstate &= ~V;
+      //   }
+
+    } else { //if (info->is_BL)
+      pstate &= ~C;
+      pstate &= ~V;
     }
+    state->registers[PSTATE] = pstate;
   }
 }
 
