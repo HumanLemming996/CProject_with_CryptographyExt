@@ -74,6 +74,7 @@ void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
   }
   ////////////////////////////////////////
   // Put LSB in mem[address]
+  fprintf(stderr, "Storing at address: %lx\n", address);
   for (int i = 0; i<end; i++) {
     mem[address + i] = (value >> (8*i)) & FIRST_8_BITS;
   }
@@ -90,9 +91,20 @@ uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
   }
   uint64_t value = 0;
   // Add each byte one by one to value - little endian
+  fprintf(stderr, "mem[0x4] %x\n", mem[0x4]);
+  fprintf(stderr, "mem[0x5] %x\n", mem[0x5]);
+  fprintf(stderr, "mem[0x6] %x\n", mem[0x6]);
+  fprintf(stderr, "mem[0x7] %x\n", mem[0x7]);
+  fprintf(stderr, "mem[0x8] %x\n", mem[0x8]);
+  fprintf(stderr, "mem[0x9] %x\n", mem[0x9]);
+  fprintf(stderr, "mem[0xa] %x\n", mem[0xa]);
+  fprintf(stderr, "mem[0xb] %x\n", mem[0xb]);
   for (int i = 0; i<end; i++) {
     // In each loop shift by 8b to left and add the bits in the mem location to value
     value |= ((uint64_t)(mem[address + i])) << (8*i);
+	fprintf(stderr, "Loading at address: %lx\n", address + i);
+	fprintf(stderr, "Value: %lx\n", value);
+	fprintf(stderr, "mem[%lx] = %02x\n", address + i, mem[address + i]);
   }
   return value;
 }
@@ -104,7 +116,7 @@ uint64_t addMode(state_t *state) {
   uint64_t *regs = state->registers;
   uint8_t isSDT = instr >> 31;
   uint64_t address;
-
+  fprintf(stderr, "Instruction: %x\n", instr);
   if (isSDT) {
     // Single Data Transfer
     uint64_t base = regs[dec_inf->xn];
@@ -131,7 +143,8 @@ uint64_t addMode(state_t *state) {
     }
   } else { // Literal Load
     uint64_t simm19 = (instr >> 5) & FIRST_19_BITS;
-    address = (signExtend(simm19, 19) << 2) + regs[PC];
+	fprintf(stderr, "simm19: %lx\n", simm19);
+    address = (signExtend(simm19, 19) << 2) + regs[PC] - 4;
   }
   return address;
 }
