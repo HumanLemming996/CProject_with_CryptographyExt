@@ -129,14 +129,12 @@ uint64_t addMode(state_t *state) {
       uint64_t simm9 = (instr >> 12) & FIRST_9_BITS;
       int64_t offset = signExtend(simm9, 9);
       if (I==1) {
-		fprintf(stderr, "Writeback pre");
-		regs[dec_inf->xn] = base + offset;
         address = base + offset;
       } else {
         address = base;
       }
       // Set xn = xn + offset - write back after address known
-      // regs[dec_inf->xn] = base + offset;
+      regs[dec_inf->xn] = base + offset;
     }
   } else { // Literal Load
     uint64_t simm19 = (instr >> 5) & FIRST_19_BITS;
