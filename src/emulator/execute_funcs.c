@@ -18,6 +18,42 @@ void executeBranch(state_t *state) {
   }
 }
 
+void setCondFlagsDPI(state_t *state, uint64_t res,  uint64_t op2, uint64_t carry, uint64_t rn_value, int r_width) {
+  // first set a temp pstate value to 0 (clear everything)
+  uint64_t temp_pstate = 0;
+
+  // checking the MSB of res (sign bit) for Nflag
+  temp_pstate =(res >> (r_width - 1) & FIRST_BIT)?temp_pstate|N: temp_pstate;
+  temp_pstate = res == 0 ? temp_pstate | Z : temp_pstate;
+  temp_pstate = carry ? temp_pstate | C : temp_pstate;
+
+  int64_t srn_val, sop2, sres;
+  if (r_width == 32) {
+    srn_val = (int32_t)rn_value;
+    sop2    = (int32_t)op2;
+    sres    = (int32_t)res;
+  } else {
+    srn_val = rn_value;
+    sop2    = op2;
+    sres    = res;
+  }
+
+  // now to check for signed overflow/underflow for Vflag
+  if (state->decode_info->opc == ADDS) {
+    if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
+      (srn_val < 0 && sop2 < 0 && sres > 0)) {
+      temp_pstate |= V;
+      }
+  } else {
+    if ((srn_val > 0 && sop2 < 0 && sres < 0) ||
+      (srn_val < 0 && sop2 > 0 && sres > 0)) {
+      temp_pstate |= V;
+      }
+  }
+
+  state->registers[PSTATE] = temp_pstate;
+
+}
 
 void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
   const decoded_t *dec_inf = state->decode_info;
@@ -74,38 +110,7 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
 
   // first set the condition flags if we need to
   if (set_pflags) {
-    // first set a temp pstate value to 0 (clear everything)
-    uint64_t temp_pstate = 0;
-
-    // checking the MSB of res (sign bit) for Nflag
-    temp_pstate =(res >> (r_width - 1) & FIRST_BIT)?temp_pstate|N: temp_pstate;
-    temp_pstate = res == 0 ? temp_pstate | Z : temp_pstate;
-    temp_pstate = carry ? temp_pstate | C : temp_pstate;
-
-    int64_t srn_val, sop2, sres;
-    if (bit32) {
-      srn_val = (int32_t)rn_value;
-      sop2    = (int32_t)operand_2;
-      sres    = (int32_t)res;
-    } else {
-      srn_val = rn_value;
-      sop2    = operand_2;
-      sres    = res;
-    }
-
-    // now to check for signed overflow/underflow for Vflag
-    if (dec_inf->opc == 1) {
-      if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
-        (srn_val < 0 && sop2 < 0 && sres > 0)) {
-        temp_pstate |= V;
-      }
-    } else {
-      if ((srn_val > 0 && sop2 < 0 && sres < 0) ||
-        (srn_val < 0 && sop2 > 0 && sres > 0)) {
-        temp_pstate |= V;
-      }
-    }
-    state->registers[PSTATE] = temp_pstate;
+    setCondFlagsDPI(state, res, operand_2, carry, rn_value, r_width);
   }
 
   // now we have to write res back to rd - (11111 aka 0x1f is a dontcare
@@ -292,67 +297,25 @@ void executeDPIReg(state_t *state) {
   }
 
   if (set_pflags) {
-    uint64_t pstate = state->registers[PSTATE];
-
-    if ((result >> (width - 1)) & 1) {
-      pstate |= N;
-    } else {
-      pstate &= ~N;
-    }
-
-    if (result == 0) {
-      pstate |= Z;
-    } else {
-      pstate &= ~Z;
-    }
-
     if (info->is_Arith) {
-      if (carry) {
-        pstate |= C;
-      } else {
-        pstate &= ~C;
-      }
-
-      int64_t srn_val, sop2, sres;
-
-      if (bit32) {
-        srn_val = (int32_t)rn_val;
-        sop2    = (int32_t)op2;
-        sres    = (int32_t)result;
-      } else {
-        srn_val = rn_val;
-        sop2    = op2;
-        sres    = result;
-      }
-
-      if (info->opc == 1) {
-        if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
-         (srn_val < 0 && sop2 < 0 && sres > 0)) {
-          pstate |= V;
-         } else {
-           pstate &= ~V;
-         }
-      } else {
-        if ((srn_val > 0 && sop2 < 0 && sres < 0) ||
-          (srn_val < 0 && sop2 > 0 && sres > 0)) {
-          pstate |= V;
-        } else {
-          pstate &= ~V;
-        }
-      }
-
-      // if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
-      //   (srn_val < 0 && sop2 < 0 && sres > 0)) {
-      //   pstate |= V;
-      //   } else {
-      //     pstate &= ~V;
-      //   }
-
-    } else { //if (info->is_BL)
-      pstate &= ~C;
-      pstate &= ~V;
+      setCondFlagsDPI(state, result, op2, carry, rn_val, bit32 ? 32 : 64);
     }
-    state->registers[PSTATE] = pstate;
+    else {
+      uint64_t pstate = state->registers[PSTATE];
+
+      if ((result >> (width - 1)) & 1) {
+        pstate |= N;
+      } else {
+        pstate &= ~N;
+      }
+
+      if (result == 0) {
+        pstate |= Z;
+      } else {
+        pstate &= ~Z;
+      }
+      state->registers[PSTATE] = pstate;
+    }
   }
 }
 
