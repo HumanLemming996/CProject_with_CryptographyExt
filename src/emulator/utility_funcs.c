@@ -5,7 +5,7 @@
 #include "utility_funcs.h"
 
 int checkCond(state_t *state) {
-  uint64_t PSTATE_Reg = state->registers[PC];
+  uint64_t PSTATE_Reg = state->registers[PSTATE];
   int ZFlag = (PSTATE_Reg & Z) ? 1 : 0;
   int NFlag = (PSTATE_Reg & N) ? 1 : 0;
   int VFlag = (PSTATE_Reg & V) ? 1 : 0;
@@ -14,26 +14,32 @@ int checkCond(state_t *state) {
       if (ZFlag) {
         return 1;
       }
+      break;
     case 0x1:
       if (!ZFlag) {
         return 1;
       }
+      break;
     case 0xA:
       if (NFlag == VFlag) {
         return 1;
       }
+      break;
     case 0xB:
       if (NFlag != VFlag) {
         return 1;
       }
+      break;
     case 0xC:
       if (!ZFlag & (NFlag == VFlag)) {
         return 1;
       }
+      break;
     case 0xD:
       if (ZFlag | (NFlag != VFlag)) {
         return 1;
       }
+      break;
     case 0xE:
       return 1;
     default:
@@ -41,6 +47,7 @@ int checkCond(state_t *state) {
       state->terminated = 1;
       return 0;
   }
+  return 0;
 }
 
 /* Sign extend an nbit binary value to 64bits
