@@ -36,12 +36,12 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
 
   // doing the appropriate operation based on the opc
   switch (dec_inf->opc) {
-    case (0):
-      res = (rn_value + operand_2) & mask;
+    case ADD:
+      res = rn_value + operand_2;
       break;
 
-    case (1):
-      res = (rn_value + operand_2) & mask;
+    case ADDS:
+      res = rn_value + operand_2;
       set_pflags = 1;
       if (bit32) {
         carry = ((uint32_t)rn_value + (uint32_t)operand_2) < (uint32_t)rn_value ? 1 : 0;
@@ -50,12 +50,12 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
       }
       break;
 
-    case (2):
-      res = (rn_value - operand_2) & mask;
+    case SUB:
+      res = rn_value - operand_2;
       break;
 
-    case (3):
-      res = (rn_value - operand_2) & mask;
+    case SUBS:
+      res = rn_value - operand_2;
       set_pflags = 1;
       if (bit32) {
         carry = ((uint32_t)rn_value < (uint32_t)operand_2) ? 0 : 1;
@@ -66,7 +66,11 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
 
     default:
       fprintf(stderr, "Unknown Instruction");
+      state->terminated = 1;
+      break;
   }
+
+  res &= mask;
 
   // first set the condition flags if we need to
   if (set_pflags) {
@@ -77,21 +81,8 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     temp_pstate =(res >> (r_width - 1) & FIRST_BIT)?temp_pstate|N: temp_pstate;
     temp_pstate = res == 0 ? temp_pstate | Z : temp_pstate;
     temp_pstate = carry ? temp_pstate | C : temp_pstate;
-    // int c_flag = 0;
-    int v_flag = 0;
-
-    // now to check for unsigned overflow/underflow for Cflag
-    // if (dec_inf->opc == 1 && (res < rn_value || res < operand_2)) {
-    //   c_flag = 1;
-    // } else if (dec_inf->opc == 3) {
-    //   c_flag = 1;
-    //   if (rn_value < operand_2) {
-    //     c_flag = 0;
-    //   }
-    // }
 
     int64_t srn_val, sop2, sres;
-
     if (bit32) {
       srn_val = (int32_t)rn_value;
       sop2    = (int32_t)operand_2;
@@ -106,27 +97,13 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
     if (dec_inf->opc == 1) {
       if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
         (srn_val < 0 && sop2 < 0 && sres > 0)) {
-        v_flag = 1;
+        temp_pstate |= V;
       }
     } else {
       if ((srn_val > 0 && sop2 < 0 && sres < 0) ||
         (srn_val < 0 && sop2 > 0 && sres > 0)) {
-        v_flag = 1;
+        temp_pstate |= V;
       }
-    }
-
-    // if (rn_value > 0 && operand_2 > 0 && res < 0) {
-    //   v_flag = 1;
-    // } else if (rn_value < 0 && operand_2 < 0 && res > 0) {
-    //   v_flag = 1;
-    // }
-
-    // now we need to set pstate register
-    // if (c_flag) {
-    //   temp_pstate |= C;
-    // }
-    if (v_flag) {
-      temp_pstate |= V;
     }
     state->registers[PSTATE] = temp_pstate;
   }
@@ -144,28 +121,27 @@ void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
   uint64_t res = 0;
 
   switch (dec_inf->opc) {
-    // case 0 - movn
-    case (0):
-      res = (~operand) & mask;
+    case MOVN:
+      res = ~operand;
       break;
 
-      // case 2 - movz
-    case (2):
-      res = operand & mask;
+    case MOVZ:
+      res = operand;
       break;
 
-      // case 3 - movk
-    case (3): {
+    case MOVK:
       uint64_t rd_value = state->registers[dec_inf->rd] & mask;
       uint64_t clear_mask = ((uint64_t) FIRST_16_BITS) << (dec_inf->hw * 16);
       res = (rd_value & ~clear_mask) | (operand & clear_mask);
-      res &= mask;
       break;
-    }
+
     default:
       fprintf(stderr, "Unknown instruction");
+      state->terminated = 1;
+      break;
   }
 
+  res &= mask;
   // write back to the register rd
   if (dec_inf->rd < ZR) {
     state->registers[dec_inf->rd] = res;
