@@ -22,9 +22,8 @@ void removeWhitespace(char *str) {
 }
 
 char *skipWhitespace(char *str) {
-    while (1) {
-        if (*str == ' ' || *str == '\n') str++;
-        else break;
+    while (*str == ' ' || *str == '\n') {
+        str++;
     }
     return str;
 }
