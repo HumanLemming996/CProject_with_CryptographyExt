@@ -5,19 +5,20 @@
 
 
 void removeWhitespace(char *str) {
-    while (1) {
-        if (*str == ' ' || *str == '\n') str++;
-        else break;
+    int start = 0;
+    int end = strlen(str) - 1;
+    while (str[start] == ' ' || str[start] == '\n') {
+        start++;
     }
 
-    if (*str == '\0') return;
-
-    char *end = str + strlen(str) - 1;
-    while (end > str) {
-        if (*end == ' ' || *end == '\n') end--;
-        else break;
+    while (end >= start && (str[end] == ' ' || str[end] == '\n')) {
+        end--;
     }
-    end[1] = '\0';
+
+    for (int i = 0; i<=end - start; i++) {
+        str[i] = str[start+i];
+    }
+    str[end+1] = '\0';
 }
 
 char *skipWhitespace(char *str) {
