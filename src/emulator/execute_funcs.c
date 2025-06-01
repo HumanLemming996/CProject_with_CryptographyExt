@@ -152,6 +152,7 @@ void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
       // case 2 - movz
     case (2):
       res = operand & mask;
+	  fprintf(stderr, "In movz. res us %d\n", res);
       break;
 
       // case 3 - movk
@@ -392,6 +393,7 @@ void execSDT(state_t *state) {
   uint8_t target = dec_inf->rt;
   uint8_t isLoad = dec_inf->L;
   uint8_t sf = dec_inf->sf;
+  uint8_t isReg = (instr >> 21) & FIRST_BIT;
   // Check if 32bit or 64bit load/store
   int end = sf ? 8 : 4;
   if (isSDT) { // SDT
@@ -407,5 +409,17 @@ void execSDT(state_t *state) {
   else { // Load Literal
     // Load the register with value from address
     regs[target] = loadReg(mem, address, end);
+  }
+  if (!dec_inf->U && !isReg) {
+    uint64_t base = regs[dec_inf->xn];
+    uint64_t simm9 = (instr >> 12) & FIRST_9_BITS;
+    int64_t offset = signExtend(simm9, 9);
+
+    // Only do write-back if post-indexed
+    uint8_t I = (instr >> 11) & FIRST_BIT;
+    if (I == 0) {
+      regs[dec_inf->xn] = base + offset;
+      fprintf(stderr, "Post-indexed writeback applied: xn = %016lx\n", regs[dec_inf->xn]);
+    }
   }
 }
