@@ -1,0 +1,67 @@
+
+#include "utility_funcs.h"
+#include <string.h>
+#include "definitions.h"
+
+
+void removeWhitespace(char *str) {
+    while (1) {
+        if (*str == ' ' || *str == '\n') str++;
+        else break;
+    }
+
+    if (*str == '\0') return;
+
+    char *end = str + strlen(str) - 1;
+    while (end > str) {
+        if (*end == ' ' || *end == '\n') end--;
+        else break;
+    }
+    end[1] = '\0';
+}
+
+char *skipWhitespace(char *str) {
+    while (1) {
+        if (*str == ' ' || *str == '\n') str++;
+        else break;
+    }
+    return str;
+}
+
+instr_type_t decodeGroup(char *mnemonic) {
+    // ARITH
+    if (strcmp(mnemonic, "add") == 0 || strcmp(mnemonic, "adds") == 0 ||
+          strcmp(mnemonic, "sub") == 0 || strcmp(mnemonic, "subs") == 0 ||
+          strcmp(mnemonic, "cmp") == 0 || strcmp(mnemonic, "cmn") == 0 ||
+          strcmp(mnemonic, "neg") == 0 || strcmp(mnemonic, "negs") == 0) {
+        return ARITHMETIC;
+          }
+    //LOGICAL
+    if (strcmp(mnemonic, "and") == 0 || strcmp(mnemonic, "ands") == 0 ||
+          strcmp(mnemonic, "bic") == 0 || strcmp(mnemonic, "bics") == 0 ||
+          strcmp(mnemonic, "eor") == 0 || strcmp(mnemonic, "eon") == 0 ||
+          strcmp(mnemonic, "orr") == 0 || strcmp(mnemonic, "orn") == 0 ||
+          strcmp(mnemonic, "tst") == 0 || strcmp(mnemonic, "mvn") == 0 ||
+          strcmp(mnemonic, "mov") == 0) {
+        return LOGICAL;
+          }
+    //WIDE_MOVE
+    if (strcmp(mnemonic, "movn") == 0 || strcmp(mnemonic, "movz") == 0 ||
+          strcmp(mnemonic, "movk") == 0) {
+        return WIDE_MOVE;
+          }
+    //MULTIPLY
+    if (strcmp(mnemonic, "madd") == 0 || strcmp(mnemonic, "msub") == 0 ||
+          strcmp(mnemonic, "mul") == 0 || strcmp(mnemonic, "mneg") == 0) {
+        return MULTIPLY;
+          }
+    //BRANCH
+    if (strcmp(mnemonic, "b") == 0 || strcmp(mnemonic, "br") == 0 ||
+          strncmp(mnemonic, "b.", 2) == 0) {
+        return BRANCH;
+          }
+    //SDT
+    if (strcmp(mnemonic, "ldr") == 0 || strcmp(mnemonic, "str") == 0) {
+        return SDT;
+    }
+}
