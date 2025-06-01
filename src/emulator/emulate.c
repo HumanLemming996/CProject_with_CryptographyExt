@@ -22,6 +22,7 @@ void fetch(state_t *state) {
                          state->memory[state->registers[PC] + 2] << 16 |
                          state->memory[state->registers[PC] + 3] << 24;
   state->instruction = instruction;
+  fprintf(stderr, "Fetch: Instruction is %x\n", instruction);
   state->fetched = 1;
 }
 

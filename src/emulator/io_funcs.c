@@ -22,7 +22,7 @@ void printState(state_t *state) {
 
   printf("Non-zero Memory:\n");
   uint32_t i = 0;
-  while (i < MEMORY_SIZE/4) {
+  while (i < MEMORY_SIZE - 3) {
     //little-endian so LSB stored in first address
     uint32_t currMemoryBlock = state->memory[i] |
                                state->memory[i+1] << 8 |

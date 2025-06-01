@@ -73,17 +73,18 @@ int64_t signExtend(uint64_t value, int bits) {
 // storeMem takes in memory pointer, the value from reg, an address and sf.
 // Then based on sf determine number of memory spaces for the value to be stored
 void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
+  fprintf(stderr, "In storeMem.\n");
   // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
-  // Comment out for debugging ///////////
   if (address + end > MEMORY_SIZE) {
     fprintf(stderr, "Out of mem\n");
     exit(EXIT_FAILURE);
   }
-  ////////////////////////////////////////
   // Put LSB in mem[address]
   for (int i = 0; i<end; i++) {
     mem[address + i] = (value >> (8*i)) & FIRST_8_BITS;
+	fprintf(stderr, "Mem[%lx] = %x\n", address + i, mem[address + i]);
   }
+  fprintf(stderr, "Exiting storeMem.\n");
 }
 
 
