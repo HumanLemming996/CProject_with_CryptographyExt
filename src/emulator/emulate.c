@@ -71,6 +71,6 @@ int main(int argc, char **argv) {
   } else {
     printState(state);
   }
-  free(state);
+  freeMem(state);
   return EXIT_SUCCESS;
 }

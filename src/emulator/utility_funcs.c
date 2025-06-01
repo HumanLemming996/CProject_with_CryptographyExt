@@ -159,3 +159,10 @@ state_t *newState() {
 
   return state;
 }
+
+void freeMem(state_t *state) {
+  free(state->registers);
+  free(state->memory);
+  free(state->decode_info);
+  free(state);
+}
