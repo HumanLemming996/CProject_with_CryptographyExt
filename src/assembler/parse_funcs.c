@@ -59,7 +59,7 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
         }
 
 
-    } else if (strncmp(operand_str, "lsl", 3) == 0) { //Shift op - Need to expand this to support all types of shifts lsl, asr etc
+    } else if (strncmp(operand_str, "lsl", 3) == 0) { //Shift op - Need to expand this to support all types of shifts lsl, lsr, asr, ror
         operand->type = SHIFT;
         char *shift_type = strtok(operand_str, " ");
         char *amount = strtok(NULL, " ");

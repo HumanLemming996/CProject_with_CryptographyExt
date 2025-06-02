@@ -5,6 +5,7 @@
 #include "definitions.h"
 #include "utility_funcs.h"
 #include "parse_funcs.h"
+#include "encode_funcs.h"
 
 // Potentially move these into a struct that can be passed into each function
 label_t labels[MAX_LABELS];
@@ -59,9 +60,23 @@ void firstPass (FILE *input_file) {
   }
 }
 
+void secondPass(FILE *output_file) {
+  for (int i = 0; i < instruction_count; i++) {
+    uint32_t encoded_instruction = encode(&instructions[i]);
+    //Write to file using fwrite
+  }
+  //Add a printf to make debugging easier?
+}
+
 int main(int argc, char **argv) {
-  FILE *fptr = fopen("C:/Users/kushm/Documents/Uni/PPTs/C Project/armv8_testsuite/test/test_cases/generated/add/add0.s", "r");
-  firstPass(fptr);
+  FILE *input_file = fopen("C:/Users/kushm/Documents/Uni/PPTs/C Project/armv8_testsuite/test/test_cases/generated/add/add0.s", "r");
+  // FILE *input_file = fopen(argv[1], "r");
+  firstPass(input_file);
+
+  // FILE *output_file = fopen(argv[2], "wb");
+  // secondPass(output_file);
+  // fclose(input_file);
+  // fclose(output_file);
 
   printf("Done");
   return EXIT_SUCCESS;
