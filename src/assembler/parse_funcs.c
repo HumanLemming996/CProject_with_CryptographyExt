@@ -59,8 +59,17 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
         }
 
 
-    } else if (strncmp(operand, "lsl", 3) == 0) { //Shift op
-
+    } else if (strncmp(operand_str, "lsl", 3) == 0) { //Shift op - Need to expand this to support all types of shifts lsl, asr etc
+        operand->type = SHIFT;
+        char *shift_type = strtok(operand_str, " ");
+        char *amount = strtok(NULL, " ");
+        if (amount[0] == '#') {
+            if (strncmp(amount + 1, "0x", 2) == 0) {
+                operand->value.shift_amount = strtol(amount + 1, NULL, 16);
+            } else {
+                operand->value.shift_amount = strtol(amount + 1, NULL, 10);
+            }
+        }
     } else { //Label op
         operand->type = LABEL;
         strcpy(operand->value.label, operand_str);

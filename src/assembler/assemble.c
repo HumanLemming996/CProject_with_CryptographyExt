@@ -6,7 +6,7 @@
 #include "utility_funcs.h"
 #include "parse_funcs.h"
 
-// Potentially move these into a strut that can be passed into each function
+// Potentially move these into a struct that can be passed into each function
 label_t labels[MAX_LABELS];
 int label_count = 0;
 instruction_t instructions[MAX_INSTRUCTIONS];
@@ -44,7 +44,7 @@ void firstPass (FILE *input_file) {
         instr.address = current_address;
         parseInstruction(label_instr, &instr);
         instructions[instruction_count] = instr;
-        line_number++;
+        instruction_count++;
         current_address += 4;
       }
     } else {
@@ -53,13 +53,17 @@ void firstPass (FILE *input_file) {
       instr.address = current_address;
       parseInstruction(line, &instr);
       instructions[instruction_count] = instr;
-      line_number++;
+      instruction_count++;
       current_address += 4;
     }
   }
 }
 
 int main(int argc, char **argv) {
+  FILE *fptr = fopen("C:/Users/kushm/Documents/Uni/PPTs/C Project/armv8_testsuite/test/test_cases/generated/add/add0.s", "r");
+  firstPass(fptr);
+
+  printf("Done");
   return EXIT_SUCCESS;
 }
 

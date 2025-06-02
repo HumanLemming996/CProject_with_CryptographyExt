@@ -18,7 +18,7 @@ void removeWhitespace(char *str) {
     for (int i = 0; i<=end - start; i++) {
         str[i] = str[start+i];
     }
-    str[end+1] = '\0';
+    str[end - start + 1] = '\0';
 }
 
 char *skipWhitespace(char *str) {
