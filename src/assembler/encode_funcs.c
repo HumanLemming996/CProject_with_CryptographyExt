@@ -84,7 +84,9 @@ uint32_t encode_Mul(instruction_t *instr) {
     }
 
     if (instr->operand_count >= 2 && instr->operands[0].type == REGISTER
-        && instr->operands[0].type == REGISTER) {
+        && instr->operands[1].type == REGISTER
+        && instr->operands[2].type == REGISTER) {
+        encoding |= (instr->operands[2].value.reg_num & 0x1F) << 16;
         encoding |= (instr->operands[1].value.reg_num & 0x1F) << 5;
         encoding |= (instr->operands[0].value.reg_num & 0x1F);
     } else {
