@@ -27,6 +27,13 @@ typedef enum {
     SHIFT,
   } op_type_t;
 
+typedef enum {
+    LSL,
+    LSR,
+    ASR,
+    ROR,
+} shift_t;
+
 typedef struct {
     // operand type
     op_type_t type;
@@ -35,7 +42,10 @@ typedef struct {
     union {
         int reg_num;
         int64_t imm;
-        int shift_amount;
+        struct {
+            int amount;
+            shift_t shift_type;
+        } shift;
         char label[32];
         struct {
             int reg;

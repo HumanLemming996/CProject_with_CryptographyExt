@@ -2,6 +2,7 @@
 #include "encode_funcs.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 #include "definitions.h"
 
@@ -78,6 +79,15 @@ uint32_t encode(instruction_t *instr) {
             return encode_Mul(instr);
         case WIDE_MOVE:
             return encode_WM(instr);
+        case SHIFT_LSL:
+            // ENCODE
+        case SHIFT_LSR:
+            // ENCODE
+        case SHIFT_ASR:
+            // ENCODE
+        case SHIFT_ROR:
+            // ENCODE
+
 
         default:
             return 0x00000000;
