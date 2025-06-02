@@ -134,11 +134,12 @@ void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
       res = operand;
       break;
 
-    case MOVK:
+    case MOVK: {
       uint64_t rd_value = state->registers[dec_inf->rd] & mask;
       uint64_t clear_mask = ((uint64_t) FIRST_16_BITS) << (dec_inf->hw * 16);
       res = (rd_value & ~clear_mask) | (operand & clear_mask);
       break;
+    }
 
     default:
       fprintf(stderr, "Unknown DPI instruction");

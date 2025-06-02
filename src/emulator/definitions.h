@@ -42,71 +42,71 @@ typedef enum {
     DPI_IMM,
     HALT
 } instr_t;
-
-typedef struct {
-    uint8_t rd, rn, rm, opr, M, opc, ra;
-    int is_Arith, is_BL, is_Mul, sf;
-} dpi_reg_t;
-
-typedef struct {
-   uint8_t rt, xn, L, U, sf;
-} sdt_t;
-
-typedef struct {
-    uint8_t rd, rn, opi, opc, sf, sh, hw;
-    int is_WMove, is_Arith;
-} dpi_imm_t;
-
-typedef struct {
-    uint8_t xn, cond;
-    uint64_t offset;
-    int is_Reg, is_Cond;
-} branch_t;
-
-typedef struct {
-    instr_t type;
-    uint32_t operand;
-    union {
-        dpi_reg_t dpi_reg;
-        dpi_imm_t dpi_imm;
-        branch_t branch;
-        sdt_t sdt;
-    } instr;
-} decoded_t;
-
+//
 // typedef struct {
-//     uint8_t rd;
-//     uint8_t rn;
-//     uint8_t rm;
-//     uint8_t ra;
-//     uint8_t rt;
-//     uint8_t xn;
+//     uint8_t rd, rn, rm, opr, M, opc, ra;
+//     int is_Arith, is_BL, is_Mul, sf;
+// } dpi_reg_t;
 //
-//     uint8_t opi;
-//     uint8_t opc;
-//     uint8_t opr;
-//     uint8_t M;
-//     uint8_t L;
-//     uint8_t U;
-//     uint8_t cond;
+// typedef struct {
+//    uint8_t rt, xn, L, U, sf;
+// } sdt_t;
 //
-//     uint8_t sf;
-//     uint8_t sh;
+// typedef struct {
+//     uint8_t rd, rn, opi, opc, sf, sh, hw;
+//     int is_WMove, is_Arith;
+// } dpi_imm_t;
 //
-//     uint8_t hw;
-//     int64_t offset;
-//     // 14 bytes
-//     // for sh, apply fist during decode and then save shifted value in operand
-//     int is_Arith;
-//     int is_WMove;
-//     int is_BL;
-//     int is_Mul;
-//     int is_Cond;
-//     int is_Reg;
-//     // 16 bytes
+// typedef struct {
+//     uint8_t xn, cond;
+//     uint64_t offset;
+//     int is_Reg, is_Cond;
+// } branch_t;
 //
+// typedef struct {
+//     instr_t type;
 //     uint32_t operand;
+//     union {
+//         dpi_reg_t dpi_reg;
+//         dpi_imm_t dpi_imm;
+//         branch_t branch;
+//         sdt_t sdt;
+//     } instr;
 // } decoded_t;
+
+typedef struct {
+    uint8_t rd;
+    uint8_t rn;
+    uint8_t rm;
+    uint8_t ra;
+    uint8_t rt;
+    uint8_t xn;
+
+    uint8_t opi;
+    uint8_t opc;
+    uint8_t opr;
+    uint8_t M;
+    uint8_t L;
+    uint8_t U;
+    uint8_t cond;
+
+    uint8_t sf;
+    uint8_t sh;
+
+    uint8_t hw;
+    int64_t offset;
+    // 14 bytes
+    // for sh, apply fist during decode and then save shifted value in operand
+    int is_Arith;
+    int is_WMove;
+    int is_BL;
+    int is_Mul;
+    int is_Cond;
+    int is_Reg;
+    // 16 bytes
+
+    uint32_t operand;
+} decoded_t;
 
 typedef struct {
     uint64_t *registers;
