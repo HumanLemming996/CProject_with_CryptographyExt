@@ -66,12 +66,13 @@ uint32_t encode_WM(instruction_t *instr) {
     //100101
     encoding |= 0x12800000;
     int is32bit = 0;
-    if (strcmp(instr->operands[0][0], "x") == 0) {
-        encoding |= 0x1 << 31;
-    } else {
-        encoding |= 0x0 << 31;
-        is32bit = 1;
+
+    if (instr->operands[0].type == REGISTER) {
+        int sf = instr->operands[0].value.sf;
+        encoding |= sf << 31;
+        is32bit = sf == 0;
     }
+
     if (strcmp(instr->mnemonic, "movn") == 0) {
         encoding |= 0x0 << 29; // op = 00 for movn
     } else if (strcmp(instr->mnemonic, "movz") == 0) {
@@ -85,12 +86,12 @@ uint32_t encode_WM(instruction_t *instr) {
     }
 
     if (instr->operand_count >= 2, instr->operands[1].type == IMMEDIATE) {
-        uint16_t imm16 = instr->operands[1].value.imm & 0xFFFF;
+        const uint16_t imm16 = instr->operands[1].value.imm & 0xFFFF;
         encoding |= imm16 << 5;
     }
 
     if (instr->operand_count >= 3, instr->operands[2].type == SHIFT) {
-        int hw = instr->operands[3].value.shift.amount / 16;
+        const int hw = instr->operands[3].value.shift.amount / 16;
         if (is32bit && hw < 2) {
             encoding |= hw << 22;
         } else if (!is32bit && hw < 4) {

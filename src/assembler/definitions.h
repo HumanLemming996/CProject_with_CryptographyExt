@@ -41,6 +41,7 @@ typedef struct {
     // union containing operand info, regNum, imm_val, label, memory_val
     union {
         int reg_num;
+        int sf;
         int64_t imm;
         struct {
             int amount;
