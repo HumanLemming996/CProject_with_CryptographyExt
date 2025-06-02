@@ -57,11 +57,47 @@ uint32_t encode_Branch(instruction_t *instr) {
 
 uint32_t encode_Mul(instruction_t *instr) {
     uint32_t encoding = 0;
+
     return encoding;
 }
 
 uint32_t encode_WM(instruction_t *instr) {
     uint32_t encoding = 0;
+    //100101
+    encoding |= 0x12800000;
+    int is32bit = 0;
+    if (strcmp(instr->operands[0][0], "x") == 0) {
+        encoding |= 0x1 << 31;
+    } else {
+        encoding |= 0x0 << 31;
+        is32bit = 1;
+    }
+    if (strcmp(instr->mnemonic, "movn") == 0) {
+        encoding |= 0x0 << 29; // op = 00 for movn
+    } else if (strcmp(instr->mnemonic, "movz") == 0) {
+        encoding |= 0x2 << 29; // op = 10 for movz
+    } else if (strcmp(instr->mnemonic, "movk") == 0) {
+        encoding |= 0x3 << 29; // op = 11 for movk
+    }
+
+    if (instr->operand_count >= 1, instr->operands[0].type == REGISTER) {
+        encoding |= instr->operands[0].value.reg_num & 0x1F;
+    }
+
+    if (instr->operand_count >= 2, instr->operands[1].type == IMMEDIATE) {
+        uint16_t imm16 = instr->operands[1].value.imm & 0xFFFF;
+        encoding |= imm16 << 5;
+    }
+
+    if (instr->operand_count >= 3, instr->operands[2].type == SHIFT) {
+        int hw = instr->operands[3].value.shift.amount / 16;
+        if (is32bit && hw < 2) {
+            encoding |= hw << 22;
+        } else if (!is32bit && hw < 4) {
+            encoding |= hw << 22;
+        }
+    }
+
     return encoding;
 }
 
