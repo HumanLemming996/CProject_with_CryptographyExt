@@ -35,13 +35,12 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
         *end_bracket = '\0';
         char *content = operand_str + 1;
         char *comma = strchr(content, ',');
-        // Assume isPre is false initially, if we reach a point where `!` exists then flip to true
-        operand->value.memory.isPre = 0;
+        char *exclam = strchr(content, '!');
+        operand->value.memory.isPre = (exclam != NULL);
         if (comma) {
             *comma = '\0';
             removeWhitespace(content);
-            // content + 1 or content ???
-            int reg1_num = strtol(content, NULL, 10);
+            int reg1_num = strtol(content + 1, NULL, 10);
             if (reg1_num < 0 || reg_num > 30) {
                 fprintf(stderr, "Invalid memory register");
             }
@@ -57,10 +56,6 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
                     operand->value.memory.offset = strtoll(arg2_str + 1, NULL, 10);
                 }
                 operand->value.memory.type = REG_OFFSET;
-                if (*(end_bracket + 1) == '!') {
-                    // Overwrite if `!` exists
-                    operand->value.memory.isPre = 1;
-                }
             } else {  // Handles case where 2nd arg is known to be reg
                 int reg2_num = strtol(arg2_str + 1, NULL, 10);
                 operand->value.memory.reg2 = reg2_num;
