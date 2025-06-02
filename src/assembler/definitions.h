@@ -68,5 +68,7 @@ typedef struct {
     uint32_t address;
 } label_t;
 
+extern label_t labels[];
+extern int label_count;
 
 #endif //DEFINITIONS_H
