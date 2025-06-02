@@ -12,6 +12,8 @@ uint32_t encode_DP(instruction_t *instr) {
 
 uint32_t encode_SDT(instruction_t *instr) {
     uint32_t encoding = 0;
+    // instr->mnemonic contains either str or ldr
+
     return encoding;
 }
 

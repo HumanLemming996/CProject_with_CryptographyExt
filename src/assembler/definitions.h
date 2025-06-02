@@ -27,19 +27,34 @@ typedef enum {
     SHIFT,
   } op_type_t;
 
+typedef enum {
+    ONE_REGISTER, // [reg]
+    TWO_REGISTER, // [reg1, reg2]
+    REG_OFFSET    // [reg, offset]
+} mem_type;
+
 typedef struct {
     // operand type
     op_type_t type;
 
     // union containing operand info, regNum, imm_val, label, memory_val
     union {
-        int reg_num;
+        // Added struct for register so that sf can be included
+        struct {
+            int reg_num;
+            int sf;
+        } reg_info;
         int64_t imm;
         int shift_amount;
         char label[32];
+        // Added reg2 and isPre for cases such as [reg1, reg2] and [reg1, offset]!
+        // format would provide the type of the memory for the operand, such as [reg], [reg, offset], [reg, reg]
         struct {
-            int reg;
+            mem_type type
+            int reg1;
+            int reg2;
             int64_t offset;
+            int isPre;
         } memory;
     } value;
 } operand_t;
