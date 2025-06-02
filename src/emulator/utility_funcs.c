@@ -142,10 +142,14 @@ uint64_t addMode(state_t *state) {
 
 state_t *newState() {
   state_t *state = malloc(sizeof(state_t));
-
   state->registers = calloc(NUM_REGISTERS, sizeof(uint64_t));
   state->memory = calloc(MEMORY_SIZE, sizeof(uint8_t));
   state->decode_info = malloc(sizeof(decoded_t));
+
+  if (state == NULL || state->registers == NULL || state->memory == NULL|| state->decode_info == NULL) {
+    fprintf(stderr, "memory could not be allocated.");
+    exit(EXIT_FAILURE);
+  }
 
   state->registers[PSTATE] |= Z;
 

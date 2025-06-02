@@ -101,7 +101,7 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
       break;
 
     default:
-      fprintf(stderr, "Unknown Instruction");
+      fprintf(stderr, "Unknown DPI Instruction");
       state->terminated = 1;
       break;
   }
@@ -141,7 +141,7 @@ void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
       break;
 
     default:
-      fprintf(stderr, "Unknown instruction");
+      fprintf(stderr, "Unknown DPI instruction");
       state->terminated = 1;
       break;
   }
@@ -163,7 +163,7 @@ void executeDPIImm(state_t *state) {
   } else if (dec_inf->is_WMove) {
     executeDPIImmWideMove(state, r_width, mask);
   } else {
-    fprintf(stderr, "unknown instruction");
+    fprintf(stderr, "Unknown DPI Instruction");
   }
 }
 
@@ -221,7 +221,7 @@ void executeDPIReg(state_t *state) {
       }
       break;
     default:
-      fprintf(stderr, "Undefined Instruction");
+      fprintf(stderr, "Undefined DPI Instruction");
   }
 
   // if (bit32) {
@@ -255,7 +255,7 @@ void executeDPIReg(state_t *state) {
         }
         break;
       default:
-        fprintf(stderr, "Undefined Instruction");
+        fprintf(stderr, "Undefined DPI Instruction");
     }
   } else if (info->is_BL) {
     int N_bit = info->opr & 0x1;
@@ -270,7 +270,7 @@ void executeDPIReg(state_t *state) {
         set_pflags = 1;
         break;
       default:
-        fprintf(stderr, "Undefined Instruction");
+        fprintf(stderr, "Undefined DPI Instruction");
     }
   } else if (info->is_Mul) {
     uint64_t ra_val = state->registers[info->ra];
@@ -284,7 +284,7 @@ void executeDPIReg(state_t *state) {
       case 0: result = ra_val + (rn_val * rm_val); break;
       case 1: result = ra_val - (rn_val * rm_val); break;
       default:
-        fprintf(stderr, "Undefined Instruction");
+        fprintf(stderr, "Undefined DPI Instruction");
     }
   }
 
