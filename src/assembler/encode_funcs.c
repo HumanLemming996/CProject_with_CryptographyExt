@@ -63,6 +63,8 @@ uint32_t encode_Mul(instruction_t *instr) {
     if (instr->operands[0].type == REGISTER) {
         int sf = instr->operands[0].value.sf;
         encoding |= sf << 31;
+    } else {
+        fprintf(stderr, "Register operand missing for move instruction");
     }
 
     if (strcmp(instr->mnemonic, "madd") == 0) {
@@ -77,10 +79,17 @@ uint32_t encode_Mul(instruction_t *instr) {
     } else if (strcmp(instr->mnemonic, "mneg") == 0) {
         encoding |= 0x1 << 15;
         encoding |= (0x1F) << 10;
+    } else {
+        fprintf(stderr, "Unknown move instruction");
     }
 
-    encoding |= (instr->operands[1].value.reg_num & 0x1F) << 5;
-    encoding |= (instr->operands[0].value.reg_num & 0x1F);
+    if (instr->operand_count >= 2 && instr->operands[0].type == REGISTER
+        && instr->operands[0].type == REGISTER) {
+        encoding |= (instr->operands[1].value.reg_num & 0x1F) << 5;
+        encoding |= (instr->operands[0].value.reg_num & 0x1F);
+    } else {
+        fprintf(stderr, "Register operand missing for move instruction");
+    }
 
     return encoding;
 }
@@ -95,6 +104,8 @@ uint32_t encode_WM(instruction_t *instr) {
         int sf = instr->operands[0].value.sf;
         encoding |= sf << 31;
         is32bit = sf == 0;
+    } else {
+        fprintf(stderr, "Register operand missing for move instruction");
     }
 
     if (strcmp(instr->mnemonic, "movn") == 0) {
@@ -103,24 +114,34 @@ uint32_t encode_WM(instruction_t *instr) {
         encoding |= 0x2 << 29; // op = 10 for movz
     } else if (strcmp(instr->mnemonic, "movk") == 0) {
         encoding |= 0x3 << 29; // op = 11 for movk
+    } else {
+        fprintf(stderr, "Unknown move instruction");
     }
 
-    if (instr->operand_count >= 1, instr->operands[0].type == REGISTER) {
+    if (instr->operand_count >= 1 && instr->operands[0].type == REGISTER) {
         encoding |= instr->operands[0].value.reg_num & 0x1F;
+    } else {
+        fprintf(stderr, "Register operand missing for move instruction");
     }
 
-    if (instr->operand_count >= 2, instr->operands[1].type == IMMEDIATE) {
+    if (instr->operand_count >= 2 && instr->operands[1].type == IMMEDIATE) {
         const uint16_t imm16 = instr->operands[1].value.imm & 0xFFFF;
         encoding |= imm16 << 5;
+    } else {
+        fprintf(stderr, "Immediate operand missing for move instruction");
     }
 
-    if (instr->operand_count >= 3, instr->operands[2].type == SHIFT) {
+    if (instr->operand_count >= 3 && instr->operands[2].type == SHIFT) {
         const int hw = instr->operands[3].value.shift.amount / 16;
         if (is32bit && hw < 2) {
             encoding |= hw << 22;
         } else if (!is32bit && hw < 4) {
             encoding |= hw << 22;
+        } else {
+            fprintf(stderr, "Shift amount too large for move instruction");
         }
+    } else {
+        fprintf(stderr, "Shift operand missing for move instruction");
     }
 
     return encoding;
