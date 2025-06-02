@@ -9,7 +9,7 @@
 void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
     removeWhitespace(operand_str);
 
-    if (operand_str[0] == 'x' || operand_str[0] == 'w' || operand_str[0] == 'r') {
+    if (operand_str[0] == 'x' || operand_str[0] == 'w' || operand_str[0] == 'r') { // Register op
         operand->type = REGISTER;
         int reg_num = strtol(operand_str + 1, NULL, 10);
         if (reg_num < 0 || reg_num > 30) {
@@ -17,15 +17,53 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
         } else {
             operand->value.reg_num = reg_num;
         }
-    } else if (operand_str[0] == '#') {
+    } else if (operand_str[0] == '#') { // Immediate op
         operand->type = IMMEDIATE;
         if (strncmp(operand_str + 1, "0x", 2) == 0) {
-            operand->value.imm = (int64_t) strtoll(operand_str+1, NULL, 16);
+            operand->value.imm = strtoll(operand_str+1, NULL, 16);
         } else {
-            operand->value.imm = (int64_t) strtoll(operand_str + 1, NULL, 10);
+            operand->value.imm = strtoll(operand_str + 1, NULL, 10);
         }
-    } else if (operand_str[0] == '[') {
-        //MEMORY operand
+    } else if (operand_str[0] == '[') { //Memory op
+        operand->type = MEMORY;
+        char *end_bracket = strchr(operand_str, ']');
+        *end_bracket = '\0';
+        char *content = operand_str + 1;
+        char *comma = strchr(content, ',');
+
+        if (comma) {
+            *comma = '\0';
+            removeWhitespace(content);
+            int reg_num = strtol(content, NULL, 10);
+            if (reg_num < 0 || reg_num > 30) {
+                fprintf(stderr, "Invalid memory register");
+            }
+            operand->value.memory.reg = reg_num;
+
+            char *offset_str = comma + 1;
+            removeWhitespace(offset_str);
+            if (strncmp(offset_str + 1, "0x", 2) == 0) {
+                operand->value.memory.offset = strtoll(offset_str + 1, NULL, 16);
+            } else {
+                operand->value.memory.offset = strtoll(offset_str + 1, NULL, 10);
+            }
+
+        } else {
+            removeWhitespace(content);
+            int reg_num = strtol(content, NULL, 10);
+            if (reg_num < 0 || reg_num > 30) {
+                fprintf(stderr, "Invalid memory register");
+            }
+            operand->value.memory.reg = reg_num;
+            operand->value.memory.offset = 0;
+        }
+
+
+    } else if (strncmp(operand, "lsl", 3) == 0) { //Shift op
+
+    } else { //Label op
+        operand->type = LABEL;
+        strcpy(operand->value.label, operand_str);
     }
 
 }

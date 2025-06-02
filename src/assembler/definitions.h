@@ -7,6 +7,8 @@
 #define MAX_LABELS 128
 #define MAX_INSTRUCTIONS 256
 
+#include <stdint.h>
+
 typedef enum {
     DATA_PROCESSING,
     ARITHMETIC,
@@ -22,17 +24,23 @@ typedef enum {
     IMMEDIATE,
     LABEL,
     MEMORY,
+    SHIFT,
   } op_type_t;
 
 typedef struct {
     // operand type
     op_type_t type;
+
     // union containing operand info, regNum, imm_val, label, memory_val
     union {
         int reg_num;
         int64_t imm;
+        int shift_amount;
         char label[32];
-        // Not sure how to store memory operands. Potentially a struct with the register and the offset???
+        struct {
+            int reg;
+            int64_t offset;
+        } memory;
     } value;
 } operand_t;
 
