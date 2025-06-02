@@ -57,6 +57,30 @@ uint32_t encode_Branch(instruction_t *instr) {
 
 uint32_t encode_Mul(instruction_t *instr) {
     uint32_t encoding = 0;
+    // 00011011000000000000000000000000
+    encoding |= 0x1B000000;
+
+    if (instr->operands[0].type == REGISTER) {
+        int sf = instr->operands[0].value.sf;
+        encoding |= sf << 31;
+    }
+
+    if (strcmp(instr->mnemonic, "madd") == 0) {
+        encoding |= 0x0 << 15;
+        encoding |= (instr->operands[3].value.reg_num & 0x1F) << 10;
+    } else if (strcmp(instr->mnemonic, "msub") == 0) {
+        encoding |= 0x1 << 15;
+        encoding |= (instr->operands[3].value.reg_num & 0x1F) << 10;
+    } else if (strcmp(instr->mnemonic, "mul") == 0) {
+        encoding |= 0x0 << 15;
+        encoding |= (0x1F) << 10;
+    } else if (strcmp(instr->mnemonic, "mneg") == 0) {
+        encoding |= 0x1 << 15;
+        encoding |= (0x1F) << 10;
+    }
+
+    encoding |= (instr->operands[1].value.reg_num & 0x1F) << 5;
+    encoding |= (instr->operands[0].value.reg_num & 0x1F);
 
     return encoding;
 }
