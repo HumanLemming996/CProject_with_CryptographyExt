@@ -191,5 +191,10 @@ typedef enum {
     MOVK = 3,
 } dpi_wmov_ins;
 
+typedef enum {
+    ARITH = 2,
+    WMOVE = 5,
+} dpi_imm_types;
+
 
 #endif //DEFINITIONS_H

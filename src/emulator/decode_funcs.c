@@ -108,33 +108,25 @@ void decodeDPIImm(state_t *state) {
   const uint32_t instruction = state->instruction;
   decoded_t *dec_inf = state->decode_info;
   // further decoding if the instruction type is DPI_IMM
-  if (state->instr_type == DPI_IMM) {
-    dec_inf->rd = instruction & FIRST_5_BITS;
-    dec_inf->opi = (instruction >> 23) & FIRST_3_BITS;
-    dec_inf->opc = (instruction >> 29) & FIRST_2_BITS;
-    dec_inf->sf = (instruction >> 31) & FIRST_BIT;
+  dec_inf->rd = instruction & FIRST_5_BITS;
+  dec_inf->opi = (instruction >> 23) & FIRST_3_BITS;
+  dec_inf->opc = (instruction >> 29) & FIRST_2_BITS;
+  dec_inf->sf = (instruction >> 31) & FIRST_BIT;
 
-    const uint8_t opi = dec_inf->opi;
-    // if opi is 0b010 (2) then this is arithmetic
-    // if opi is 0b101 (5) then this is wide move
-    if (opi == 2) {
+  switch (dec_inf->opi) {
+    case ARITH:
       dec_inf->is_Arith = 1;
       dec_inf->is_WMove = 0;
-    } else if (opi == 5) {
-      dec_inf->is_WMove = 1;
-      dec_inf->is_Arith = 0;
-    } else {
-      fprintf(stderr, "unknown instruction");
-    }
 
-    if (dec_inf->is_Arith) {
       dec_inf->rn = (instruction >> 5) & FIRST_5_BITS;
       dec_inf->operand = (instruction >> 10) & FIRST_12_BITS;
       dec_inf->sh = (instruction >> 22) & FIRST_BIT;
-    } else {
-      // so this must be a wide move
-      // we know operand is imm16 << (hw * 16) so rather than storing hw value
-      // in state we will just do this calculation now
+      break;
+
+    case WMOVE:
+      dec_inf->is_Arith = 0;
+      dec_inf->is_WMove = 1;
+
       const uint32_t operand = (instruction >> 5) & FIRST_16_BITS;
       const uint32_t hw = (instruction >> 21) & FIRST_2_BITS;
       // in 32 bit mode hw can only be 0 or 1
@@ -143,6 +135,11 @@ void decodeDPIImm(state_t *state) {
       }
       dec_inf->operand = operand;
       dec_inf->hw = hw;
-    }
+      break;
+
+    default:
+      fprintf(stderr, "Unknown Instruction");
+      state->terminated = 1;
+      break;
   }
 }
