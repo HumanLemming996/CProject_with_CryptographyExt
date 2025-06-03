@@ -31,10 +31,13 @@ uint32_t encode_SDT(instruction_t *instr) {
     uint8_t rt = op1.value.reg_info.reg_num;
 	uint8_t L = (strcmp(instr->mnemonic, "ldr") == 0) ? 1 : 0;
 	uint8_t isLdLit = (op2.type == LABEL || op2.type == IMMEDIATE) ? 1 : 0;
-	uint8_t U = (op2.type == IMMEDIATE) ? 1 : 0;
-	uint8_t xn = op2.value.memory.reg1;
 	encoding |= rt;
 	encoding |= ((uint32_t) sf) << 30; // add sf
+	if (instr->operand_count <= 1 || instr->operand_count > 3) {
+		fprintf(stderr, "SDT Error: Operand count must be greater than 1 and less than 4\n");
+		exit(EXIT_FAILURE);
+	}
+
 	if (isLdLit) {
 		// Logic for Load Literal
 		int64_t offset;
@@ -56,10 +59,11 @@ uint32_t encode_SDT(instruction_t *instr) {
 	encoding |= 0x80000000;
 	// all have bits 11100 after sf
 	encoding |= 0x1c << 25;
+	uint8_t xn = op2.value.memory.reg1;
 	encoding |= ((uint32_t) xn) << 5;
 	encoding |= ((uint32_t) L) << 22;
 	switch (op2.value.memory.type) {
-		case ONE_REGISTER: // --.-----00.-.0.xxxxxxxxx.01.-----.----- // need to add the 1 (shift by 10) and simm9 (shift by 12)
+		case ONE_REGISTER: {
 			// Logic for Post indexed
 			operand_t op3 = ops[2];
 			int64_t simm = op3.value.imm;
@@ -67,30 +71,33 @@ uint32_t encode_SDT(instruction_t *instr) {
 			encoding |= 0x1 << 10;
 			encoding |= simm9 << 12;
 			break;
-		case TWO_REGISTER: // --.-----00.-.1.xxxxx.011010.-----.-----
+		}
+		case TWO_REGISTER: {
 			// Reg offset
 			uint8_t xm = op2.value.memory.reg2;
 			encoding |= 0x1a << 10;
 			encoding |= ((uint32_t) xm) << 16;
 			encoding |= 0x1 << 21;
 			break;
-		case REG_IMM:
+		}
+		case REG_IMM: {
 			// Unsigned and Preindexed
 			int64_t simm = op2.value.memory.offset;
 			int8_t shift = sf ? 3 : 2;
 			uint64_t imm = ((uint64_t) simm) >> shift; // imm12
 			uint64_t imm12 = imm & 0xfff;
-			uint32_t simm9 = ((uint64_t) simm) & 0x1ff; // -5 from 10b to 5b signed is 1111111011 to 11011 need to truncate the bits
-			if (op2.value.memory.isPre) { // --.-----00.-.0.xxxxxxxxx.11.-----.-----
+			uint32_t simm9 = ((uint64_t) simm) & 0x1ff;
+			if (op2.value.memory.isPre) {
 				// pre index logic
 				encoding |= 0x3 << 10;
 				encoding |= simm9 << 12;
-			} else { // --.-----10.-.xxxxxxxxxxxx.-----.-----
+			} else {
 				// Unsigned logic
 				encoding |= imm12 << 10;
 				encoding |= 0x1 << 24;
 			}
 			break;
+		}
 	}
     return encoding;
 }
