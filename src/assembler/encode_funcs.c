@@ -34,6 +34,7 @@ uint32_t encode_SDT(instruction_t *instr) {
 	uint8_t U = (op2.type == IMMEDIATE) ? 1 : 0;
 	uint8_t xn = op2.value.memory.reg1;
 	encoding |= rt;
+	encoding |= ((uint32_t) sf) << 30; // add sf
 	if (isLdLit) {
 		// Logic for Load Literal
 		int64_t offset;
@@ -49,32 +50,41 @@ uint32_t encode_SDT(instruction_t *instr) {
 		uint32_t simm19 = (offset >> 2) & FIRST_19_BITS;
 		encoding |= simm19 << 5; // add simm19
 		encoding |= 0x18 << 19; // add bit pattern for load lit
-		encoding |= ((uint32_t) sf) << 30; // add sf
 		return encoding;
 	}
+	// 32nd bit must be 1
+	encoding |= 0x80000000;
+	// all have bits 11100 after sf
+	encoding |= 0x1c << 25;
+	encoding |= ((uint32_t) xn) << 5;
+	encoding |= ((uint32_t) L) << 22;
 	switch (op2.value.memory.type) {
-		case ONE_REGISTER:
+		case ONE_REGISTER: // --.-----00.-.0.xxxxxxxxx.01.-----.----- // need to add the 1 (shift by 10) and simm9 (shift by 12)
 			// Logic for Post indexed
-			// ------------------------------------------------- TODO
+			// TODO
 			break;
-		case TWO_REGISTER:
+		case TWO_REGISTER: // --.-----00.-.1.xxxxx.011010.-----.-----
 			// Reg offset
 			uint8_t xm = op2.value.memory.reg2;
-			// ------------------------------------------------- TODO
+			encoding |= 0x1a << 10;
+			encoding |= ((uint32_t) xm) << 16;
+			encoding |= 0x1 << 21
 			break;
 		case REG_IMM:
 			// Unsigned and Preindexed
 			int64_t simm = op2.value.memory.offset;
-			int8_t shift = sf ? 8 : 4;
+			int8_t shift = sf ? 3 : 2;
 			uint64_t imm = ((uint64_t) simm) >> shift; // imm12
 			uint64_t imm12 = imm & 0xfff;
-			uint16_t simm9 = ((uint64_t) simm) && 0x1ff; // -5 from 10b to 5b signed is 1111111011 to 11011 need to truncate the bits
-			if (op2.value.memory.isPre) {
+			uint32_t simm9 = ((uint64_t) simm) & 0x1ff; // -5 from 10b to 5b signed is 1111111011 to 11011 need to truncate the bits
+			if (op2.value.memory.isPre) { // --.-----00.-.0.xxxxxxxxx.11.-----.-----
 				// pre index logic
-				// ------------------------------------------------- TODO
-			} else {
+				encoding |= 0x3 << 10;
+				encoding |= simm9 << 12
+			} else { // --.-----10.-.xxxxxxxxxxxx.-----.-----
 				// Unsigned logic
-				// ------------------------------------------------- TODO
+				encoding |= imm12 << 10;
+				encoding |= 0x1 << 24;
 			}
 			break;
 	}
