@@ -36,18 +36,17 @@ uint32_t encode_SDT(instruction_t *instr) {
 	encoding |= rt;
 	if (isLdLit) {
 		// Logic for Load Literal
+		int64_t offset;
 		if (op2.type == IMMEDIATE) {
 			// Load literal with #N
-			uint32_t simm19 = (((int32_t) (op2.value.imm - instr->address)) >> 2) & FIRST_19_BITS;
-			// ------------------------------------------------- TODO
+			offset = (int64_t)op2.value.imm - (int64_t)instr->address;
 		} else {
 			// Load literal with label
 			char *labelName = op2.value.label;
 			uint32_t address = getLabelAddress(labelName);
-			uint32_t simm19 = (((int32_t)(address - instr->address)) >> 2) & FIRST_19_BITS;
-
-			// ------------------------------------------------- TODO
+			offset = (int64_t)address - (int64_t)instr->address;
 		}
+		uint32_t simm19 = (offset >> 2) & FIRST_19_BITS;
 		encoding |= simm19 << 5; // add simm19
 		encoding |= 0x18 << 19; // add bit pattern for load lit
 		encoding |= ((uint32_t) sf) << 30; // add sf
