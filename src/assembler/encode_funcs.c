@@ -10,10 +10,75 @@ uint32_t encode_DP(instruction_t *instr) {
     return encoding;
 }
 
+uint32_t getLabelAddress(char *labelName) {
+	for (int i = 0; i < label_count; i++) {
+		label_t label = labels[i];
+		if (label.name == labelName) {
+			return label.address;
+		}
+	}
+	fprintf(stderr, "Error: Label not found\n");
+	exit(EXIT_FAILURE);
+}
+
+
 uint32_t encode_SDT(instruction_t *instr) {
     uint32_t encoding = 0;
-    // instr->mnemonic contains either str or ldr
+    operand_t ops[] = instr->operands;
+    operand_t op1 = ops[0];
+    operand_t op2 = ops[1];
+    uint8_t sf = op1.value.reg_info.sf;
+    uint8_t rt = op1.value.reg_info.reg_num;
+	uint8_t L = (strcmp(instr->mnemonic, "ldr") == 0) ? 1 : 0;
+	uint8_t isLdLit = (op2.type == LABEL || op2.type == IMMEDIATE) ? 1 : 0;
+	uint8_t U = (op2.type == IMMEDIATE) ? 1 : 0;
+	uint8_t xn = op2.value.memory.reg1;
+	encoding |= rt;
+	if (isLdLit) {
+		// Logic for Load Literal
+		if (op2.type == IMMEDIATE) {
+			// Load literal with #N
+			uint32_t simm19 = (((int32_t) (op2.value.imm - instr->address)) >> 2) & FIRST_19_BITS;
+			// ------------------------------------------------- TODO
+		} else {
+			// Load literal with label
+			char *labelName = op2.value.label;
+			uint32_t address = getLabelAddress(labelName);
+			uint32_t simm19 = (((int32_t)(address - instr->address)) >> 2) & FIRST_19_BITS;
 
+			// ------------------------------------------------- TODO
+		}
+		encoding |= simm19 << 5; // add simm19
+		encoding |= 0x18 << 19; // add bit pattern for load lit
+		encoding |= ((uint32_t) sf) << 30; // add sf
+		return encoding;
+	}
+	switch (op2.value.memory.type) {
+		case ONE_REGISTER:
+			// Logic for Post indexed
+			// ------------------------------------------------- TODO
+			break;
+		case TWO_REGISTER:
+			// Reg offset
+			uint8_t xm = op2.value.memory.reg2;
+			// ------------------------------------------------- TODO
+			break;
+		case REG_IMM:
+			// Unsigned and Preindexed
+			int64_t simm = op2.value.memory.offset;
+			int8_t shift = sf ? 8 : 4;
+			uint64_t imm = ((uint64_t) simm) >> shift; // imm12
+			uint64_t imm12 = imm & 0xfff;
+			uint16_t simm9 = ((uint64_t) simm) && 0x1ff; // -5 from 10b to 5b signed is 1111111011 to 11011 need to truncate the bits
+			if (op2.value.memory.isPre) {
+				// pre index logic
+				// ------------------------------------------------- TODO
+			} else {
+				// Unsigned logic
+				// ------------------------------------------------- TODO
+			}
+			break;
+	}
     return encoding;
 }
 

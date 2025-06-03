@@ -9,6 +9,9 @@
 
 #include <stdint.h>
 
+// FIRST_BITS
+# define FIRST_19_BITS 0x7FFFF
+
 typedef enum {
     DATA_PROCESSING,
     ARITHMETIC,
@@ -30,7 +33,7 @@ typedef enum {
 typedef enum {
     ONE_REGISTER, // [reg]
     TWO_REGISTER, // [reg1, reg2]
-    REG_OFFSET    // [reg, offset]
+    REG_IMM    // [reg, imm]
 } mem_type;
 
 typedef struct {
@@ -42,7 +45,7 @@ typedef struct {
         // Added struct for register so that sf can be included
         struct {
             int reg_num;
-            int sf;
+            uint8_t sf;
         } reg_info;
         int64_t imm;
         int shift_amount;
