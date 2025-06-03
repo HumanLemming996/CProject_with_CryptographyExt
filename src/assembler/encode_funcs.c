@@ -61,14 +61,18 @@ uint32_t encode_SDT(instruction_t *instr) {
 	switch (op2.value.memory.type) {
 		case ONE_REGISTER: // --.-----00.-.0.xxxxxxxxx.01.-----.----- // need to add the 1 (shift by 10) and simm9 (shift by 12)
 			// Logic for Post indexed
-			// TODO
+			operand_t op3 = ops[2];
+			int64_t simm = op3.value.imm;
+			uint32_t simm9 = ((uint64_t) simm) & 0x1ff;
+			encoding |= 0x1 << 10;
+			encoding |= simm9 << 12;
 			break;
 		case TWO_REGISTER: // --.-----00.-.1.xxxxx.011010.-----.-----
 			// Reg offset
 			uint8_t xm = op2.value.memory.reg2;
 			encoding |= 0x1a << 10;
 			encoding |= ((uint32_t) xm) << 16;
-			encoding |= 0x1 << 21
+			encoding |= 0x1 << 21;
 			break;
 		case REG_IMM:
 			// Unsigned and Preindexed
@@ -80,7 +84,7 @@ uint32_t encode_SDT(instruction_t *instr) {
 			if (op2.value.memory.isPre) { // --.-----00.-.0.xxxxxxxxx.11.-----.-----
 				// pre index logic
 				encoding |= 0x3 << 10;
-				encoding |= simm9 << 12
+				encoding |= simm9 << 12;
 			} else { // --.-----10.-.xxxxxxxxxxxx.-----.-----
 				// Unsigned logic
 				encoding |= imm12 << 10;
