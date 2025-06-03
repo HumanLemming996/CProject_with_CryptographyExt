@@ -13,7 +13,7 @@ uint32_t encode_DP(instruction_t *instr) {
 uint32_t getLabelAddress(char *labelName) {
 	for (int i = 0; i < label_count; i++) {
 		label_t label = labels[i];
-		if (label.name == labelName) {
+		if (strcmp(label.name, labelName) == 0) {
 			return label.address;
 		}
 	}
