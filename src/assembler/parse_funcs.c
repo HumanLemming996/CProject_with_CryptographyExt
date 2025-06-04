@@ -28,7 +28,7 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
             sf = 1;
         }
 
-        operand->value.sf = sf;
+        operand->value.reg_info.sf = sf;
 
     } else if (operand_str[0] == '#') { // Immediate op
         operand->type = IMMEDIATE;
