@@ -143,23 +143,24 @@ uint32_t encode_DPLogical(instruction_t *instr) {
     int rn = 0;
     int rm = 0;
     int operand = 0;
+    int shift = 0;
 
     if (strcmp(mns, "tst") == 0) {
         rd = ZR;
-        rn = instr->operands[0].value.reg_num;
+        rn = instr->operands[0].value.reg_info.reg_num;
     } else if (strcmp(mns, "mvn") == 0 || strcmp(mns, "mov") == 0) {
-        rd = instr->operands[0].value.reg_num;
+        rd = instr->operands[0].value.reg_info.reg_num;
         rn = ZR;
     } else {
-        rd = instr->operands[0].value.reg_num;
-        rn = instr->operands[1].value.reg_num;
+        rd = instr->operands[0].value.reg_info.reg_num;
+        rn = instr->operands[1].value.reg_info.reg_num;
     }
 
     if (strcmp(mns, "mov") != 0) {
         operand = instr->operands[instr->operand_count - 1].value.shift.amount;
+        shift = instr->operands[instr->operand_count - 1].value.shift.shift_type;
     }
-    rm = instr->operands[instr->operand_count - 2].value.reg_num;
-    int shift = instr->operands[instr->operand_count - 1].value.shift.shift_type;
+    rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
 
     encoding |= rd;
     encoding |= rn << 5;
