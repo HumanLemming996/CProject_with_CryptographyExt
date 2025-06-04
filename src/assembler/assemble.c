@@ -63,14 +63,12 @@ void firstPass (FILE *input_file) {
 void secondPass(FILE *output_file) {
   for (int i = 0; i < instruction_count; i++) {
     uint32_t encoded_instruction = encode(&instructions[i]);
-    //Write to file using fwrite
+    fwrite(&encoded_instruction, sizeof(uint32_t), 1, output_file);
   }
-  //Add a printf to make debugging easier?
 }
 
 int main(int argc, char **argv) {
-  FILE *input_file = fopen("C:/Users/kushm/Documents/Uni/PPTs/C Project/armv8_testsuite/test/test_cases/generated/add/add0.s", "r");
-  // FILE *input_file = fopen(argv[1], "r");
+  FILE *input_file = fopen(argv[1], "r");
   firstPass(input_file);
 
   // FILE *output_file = fopen(argv[2], "wb");

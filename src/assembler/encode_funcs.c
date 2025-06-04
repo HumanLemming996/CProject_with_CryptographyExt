@@ -23,7 +23,7 @@ uint32_t encode_Branch(instruction_t *instr) {
         encoding |= 0x14000000; //encode bits 26-21
         //encode simm26
         if (instr->operand_count >= 1 && instr->operands[0].type == IMMEDIATE) {
-            uint32_t offset = instr->operands[0].value.imm;
+            uint32_t offset = instr->operands[0].value.imm / 4;
             encoding |= (offset & 0x03ffffff);
         } else if (instr->operand_count >= 1 && instr->operands[0].type == LABEL) {
             label_t label = labels[findLabel(instr->operands[0].value.label)];
@@ -63,7 +63,7 @@ uint32_t encode_Branch(instruction_t *instr) {
         }
         //encode simm19
         if (instr->operand_count >= 1 && instr->operands[0].type == IMMEDIATE) {
-            uint32_t offset = instr->operands[0].value.imm ;
+            uint32_t offset = instr->operands[0].value.imm / 4;
             encoding |= (offset & 0x0007ffff) << 5;
         } else if (instr->operand_count >= 1 && instr->operands[0].type == LABEL) {
             label_t label = labels[findLabel(instr->operands[0].value.label)];
@@ -102,14 +102,14 @@ uint32_t encode(instruction_t *instr) {
             return encode_Mul(instr);
         case WIDE_MOVE:
             return encode_WM(instr);
-        case SHIFT_LSL:
-            // ENCODE
-        case SHIFT_LSR:
-            // ENCODE
-        case SHIFT_ASR:
-            // ENCODE
-        case SHIFT_ROR:
-            // ENCODE
+        // case SHIFT_LSL:
+        //     // ENCODE
+        // case SHIFT_LSR:
+        //     // ENCODE
+        // case SHIFT_ASR:
+        //     // ENCODE
+        // case SHIFT_ROR:
+        //     // ENCODE
 
 
         default:
