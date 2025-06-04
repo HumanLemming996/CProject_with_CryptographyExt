@@ -113,7 +113,6 @@ uint32_t encode_DPArith(instruction_t *instr) {
             if (strncmp(mns, "cm", 2) == 0) {
                 rd = ZR;
                 rn = instr->operands[0].value.reg_info.reg_num;
-
             } else if (strncmp(mns, "neg", 3) == 0) {
                 rd = instr->operands[0].value.reg_info.reg_num;
                 rn = ZR;
@@ -125,8 +124,13 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 exit(EXIT_FAILURE);
             }
 
-            sh = instr->operands[instr->operand_count - 1].value.shift.shift_type == LSL;
-            imm = instr->operands[instr->operand_count - 2].value.imm;
+            if (instr->operands[instr->operand_count - 1].type == SHIFT) {
+                sh = 1;
+                imm = instr->operands[instr->operand_count - 2].value.imm;
+            } else {
+                sh = 0;
+                imm = instr->operands[instr->operand_count - 1].value.imm;
+            }
 
             encoding |= rd;
             encoding |= rn << 5;
