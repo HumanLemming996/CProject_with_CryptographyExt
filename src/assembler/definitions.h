@@ -89,7 +89,7 @@ typedef struct {
     uint32_t address;
 } label_t;
 
-extern label_t labels[MAX_LABELS];
+extern label_t labels[];
 extern int label_count;
 
 #endif //DEFINITIONS_H

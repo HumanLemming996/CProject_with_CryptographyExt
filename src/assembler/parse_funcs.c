@@ -12,9 +12,9 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
     if (operand_str[0] == 'x' || operand_str[0] == 'w' || operand_str[0] == 'r') { // Register op
         operand->type = REGISTER;
         // Assume sf as 1 initially, if w reg then set to 0
-        operand->value.reg_info.sf = 1
+        operand->value.reg_info.sf = 1;
         if (operand_str[0] == 'w') {
-            operand->value.reg_info.sf = 0
+            operand->value.reg_info.sf = 0;
         }
         int reg_num = strtol(operand_str + 1, NULL, 10);
         if (reg_num < 0 || reg_num > 30) {
@@ -41,7 +41,7 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
             *comma = '\0';
             removeWhitespace(content);
             int reg1_num = strtol(content + 1, NULL, 10);
-            if (reg1_num < 0 || reg_num > 30) {
+            if (reg1_num < 0 || reg1_num > 30) {
                 fprintf(stderr, "Invalid memory register");
             }
             operand->value.memory.reg1 = reg1_num;
@@ -55,7 +55,7 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
                 } else {
                     operand->value.memory.offset = strtoll(arg2_str + 1, NULL, 10);
                 }
-                operand->value.memory.type = REG_OFFSET;
+                operand->value.memory.type = REG_IMM;
             } else {  // Handles case where 2nd arg is known to be reg
                 int reg2_num = strtol(arg2_str + 1, NULL, 10);
                 operand->value.memory.reg2 = reg2_num;
