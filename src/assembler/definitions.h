@@ -7,6 +7,8 @@
 #define MAX_LABELS 128
 #define MAX_INSTRUCTIONS 256
 
+#define ZR 31
+
 #include <stdint.h>
 
 // FIRST_BITS
@@ -64,7 +66,7 @@ typedef struct {
         // Added reg2 and isPre for cases such as [reg1, reg2] and [reg1, offset]!
         // format would provide the type of the memory for the operand, such as [reg], [reg, offset], [reg, reg]
         struct {
-            mem_type type
+            mem_type type;
             int reg1;
             int reg2;
             int64_t offset;

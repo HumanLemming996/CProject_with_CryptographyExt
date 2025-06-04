@@ -3,7 +3,8 @@
 #define ENCODE_FUNCS_H
 #include "definitions.h"
 
-uint32_t encode_DP(instruction_t *instr);
+uint32_t encode_DPArith(instruction_t *instr);
+uint32_t encode_DPLogical(instruction_t *instr);
 uint32_t encode_SDT(instruction_t *instr);
 uint32_t encode_Branch(instruction_t *instr);
 uint32_t encode_Mul(instruction_t *instr);
