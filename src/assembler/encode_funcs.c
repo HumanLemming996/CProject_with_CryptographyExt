@@ -49,24 +49,22 @@ uint32_t encode_DPArith(instruction_t *instr) {
             int operand = 0;
 
             // setting opr for each shift
-            if (instr->operands[instr->operand_count - 1].type == SHIFT) {
-                switch (instr->operands[instr->operand_count - 1].value.shift.shift_type) {
-                    case LSL:
-                        opr = 0x8;
-                        break;
+            switch (instr->operands[instr->operand_count - 1].value.shift.shift_type) {
+                case LSL:
+                    opr = 0x8;
+                    break;
 
-                    case LSR:
-                        opr = 0xA;
-                        break;
+                case LSR:
+                    opr = 0xA;
+                    break;
 
-                    case ASR:
-                        opr = 0xC;
-                        break;
+                case ASR:
+                    opr = 0xC;
+                    break;
 
-                    default: {
-                        fprintf(stderr, "unknown shift type");
-                        exit(EXIT_FAILURE);
-                    }
+                default: {
+                    fprintf(stderr, "unknown shift type");
+                    exit(EXIT_FAILURE);
                 }
             }
 
@@ -129,18 +127,9 @@ uint32_t encode_DPArith(instruction_t *instr) {
             if (instr->operands[instr->operand_count - 1].type == IMMEDIATE) {
                 sh = 0;
                 imm = instr->operands[instr->operand_count - 1].value.imm;
-            } else if (instr->operands[instr->operand_count - 1].type == SHIFT) {
-                if (instr->operands[instr->operand_count - 1].value.shift.amount == 12 &&
-                    instr->operands[instr->operand_count - 1].value.shift.shift_type == LSL) {
-                    sh = 1;
-                    imm = instr->operands[instr->operand_count - 2].value.imm;
-                } else {
-                    fprintf(stderr, "unknown DP Instruction");
-                    exit(EXIT_FAILURE);
-                }
             } else {
-                fprintf(stderr, "unknown DP Instruction");
-                exit(EXIT_FAILURE);
+                sh = 1;
+                imm = instr->operands[instr->operand_count - 2].value.imm;
             }
 
             encoding |= rd;
