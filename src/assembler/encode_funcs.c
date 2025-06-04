@@ -26,7 +26,7 @@ uint32_t getLabelAddress(char *labelName) {
 
 uint32_t encode_SDT(instruction_t *instr) {
     uint32_t encoding = 0;
-    operand_t ops[] = instr->operands;
+    operand_t *ops = instr->operands;
     operand_t op1 = ops[0];
     operand_t op2 = ops[1];
     uint8_t sf = op1.value.reg_info.sf;
@@ -123,7 +123,7 @@ uint32_t encode_Branch(instruction_t *instr) {
         encoding |= 0xd61F0000; // encode bits 10-31
         //encode xn
         if (instr->operand_count >= 1 && instr->operands[0].type == REGISTER) {
-            encoding |= instr->operands[0].value.reg_num << 5;
+            encoding |= instr->operands[0].value.reg_info.reg_num << 5;
         } else {
             fprintf(stderr, "Expected register for 'br' instruction");
         }
