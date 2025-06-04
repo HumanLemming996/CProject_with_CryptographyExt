@@ -65,3 +65,12 @@ instr_type_t decodeGroup(char *mnemonic) {
         return SDT;
     }
 }
+
+int findLabel(char *name) {
+    for (int i = 0; i <label_count; i++) {
+        if (strcmp(labels[i].name, name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
