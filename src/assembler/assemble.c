@@ -71,10 +71,10 @@ int main(int argc, char **argv) {
   FILE *input_file = fopen(argv[1], "r");
   firstPass(input_file);
 
-  // FILE *output_file = fopen(argv[2], "wb");
-  // secondPass(output_file);
-  // fclose(input_file);
-  // fclose(output_file);
+  FILE *output_file = fopen(argv[2], "wb");
+  secondPass(output_file);
+  fclose(input_file);
+  fclose(output_file);
 
   printf("Done");
   return EXIT_SUCCESS;
