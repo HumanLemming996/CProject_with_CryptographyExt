@@ -11,11 +11,16 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
 
     if (operand_str[0] == 'x' || operand_str[0] == 'w' || operand_str[0] == 'r') { // Register op
         operand->type = REGISTER;
+        // Assume sf as 1 initially, if w reg then set to 0
+        operand->value.reg_info.sf = 1
+        if (operand_str[0] == 'w') {
+            operand->value.reg_info.sf = 0
+        }
         int reg_num = strtol(operand_str + 1, NULL, 10);
         if (reg_num < 0 || reg_num > 30) {
             fprintf(stderr, "Invalid register number");
         } else {
-            operand->value.reg_num = reg_num;
+            operand->value.reg_info.reg_num = reg_num;
         }
     } else if (operand_str[0] == '#') { // Immediate op
         operand->type = IMMEDIATE;
@@ -30,32 +35,45 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
         *end_bracket = '\0';
         char *content = operand_str + 1;
         char *comma = strchr(content, ',');
-
+        char *exclam = strchr(content, '!');
+        operand->value.memory.isPre = (exclam != NULL);
         if (comma) {
             *comma = '\0';
             removeWhitespace(content);
-            int reg_num = strtol(content, NULL, 10);
-            if (reg_num < 0 || reg_num > 30) {
+            int reg1_num = strtol(content + 1, NULL, 10);
+            if (reg1_num < 0 || reg_num > 30) {
                 fprintf(stderr, "Invalid memory register");
             }
-            operand->value.memory.reg = reg_num;
+            operand->value.memory.reg1 = reg1_num;
 
-            char *offset_str = comma + 1;
-            removeWhitespace(offset_str);
-            if (strncmp(offset_str + 1, "0x", 2) == 0) {
-                operand->value.memory.offset = strtoll(offset_str + 1, NULL, 16);
-            } else {
-                operand->value.memory.offset = strtoll(offset_str + 1, NULL, 10);
+            char *arg2_str = comma + 1;
+            removeWhitespace(arg2_str);
+            // Handles case where 2nd arg is offset
+            if (arg2_str[0] == '#') {
+                if (strncmp(arg2_str + 1, "0x", 2) == 0) {
+                    operand->value.memory.offset = strtoll(arg2_str + 1, NULL, 16);
+                } else {
+                    operand->value.memory.offset = strtoll(arg2_str + 1, NULL, 10);
+                }
+                operand->value.memory.type = REG_OFFSET;
+            } else {  // Handles case where 2nd arg is known to be reg
+                int reg2_num = strtol(arg2_str + 1, NULL, 10);
+                operand->value.memory.reg2 = reg2_num;
+                if (reg2_num < 0 || reg2_num > 30) {
+                    fprintf(stderr, "Invalid memory register");
+                }
+                operand->value.memory.type = TWO_REGISTER;
+
             }
-
         } else {
             removeWhitespace(content);
             int reg_num = strtol(content, NULL, 10);
             if (reg_num < 0 || reg_num > 30) {
                 fprintf(stderr, "Invalid memory register");
             }
-            operand->value.memory.reg = reg_num;
+            operand->value.memory.reg1 = reg_num;
             operand->value.memory.offset = 0;
+            operand->value.memory.type = ONE_REGISTER;
         }
     } else if (strncmp(operand_str, "lsl", 3) == 0) { //LSL shift
         operand->type = SHIFT;
