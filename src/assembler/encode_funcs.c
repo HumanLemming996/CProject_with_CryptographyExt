@@ -157,11 +157,15 @@ uint32_t encode_DPLogical(instruction_t *instr) {
         rn = instr->operands[1].value.reg_info.reg_num;
     }
 
-    if (strcmp(mns, "mov") != 0) {
+    if (instr->operands[instr->operand_count - 1].type == REGISTER) {
+        rm = instr->operands[instr->operand_count - 1].value.reg_info.reg_num;
+        operand = 0;
+        shift = LSL;
+    } else {
+        rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
         operand = instr->operands[instr->operand_count - 1].value.shift.amount;
         shift = instr->operands[instr->operand_count - 1].value.shift.shift_type;
     }
-    rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
 
     encoding |= rd;
     encoding |= rn << 5;
