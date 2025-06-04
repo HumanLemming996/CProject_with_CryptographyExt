@@ -30,7 +30,14 @@ uint32_t encode_DPArith(instruction_t *instr) {
     }
     encoding |= opc << 29;
 
-    switch (instr->operands[instr->operand_count - 2].type) {
+    int i_type = 0;
+    if (instr->operands[instr->operand_count - 1].type == SHIFT) {
+        i_type = instr->operand_count - 2;
+    } else {
+        i_type = instr->operand_count - 1;
+    }
+
+    switch (instr->operands[i_type].type) {
         case REGISTER: {
             // so 0b0101 in bits 28-25
             encoding |= 0x5 << 25;
@@ -61,8 +68,6 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 }
             }
 
-            encoding |= opr << 21;
-
             if (strncmp(mns, "cm", 2) == 0) {
                 rd = ZR;
                 rn = instr->operands[0].value.reg_info.reg_num;
@@ -77,13 +82,20 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 exit(EXIT_FAILURE);
             }
 
-            rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
-            operand = instr->operands[instr->operand_count - 1].value.shift.amount;
+            if (instr->operands[instr->operand_count - 1].type == SHIFT) {
+                rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
+                operand = instr->operands[instr->operand_count - 1].value.shift.amount;
+            } else {
+                opr = 0x8;
+                operand = 0;
+                rm = instr->operands[instr->operand_count - 1].value.reg_info.reg_num;
+            }
 
             encoding |= rd;
             encoding |= rn << 5;
             encoding |= operand << 10;
             encoding |= rm << 16;
+            encoding |= opr << 21;
 
             break;
         }
