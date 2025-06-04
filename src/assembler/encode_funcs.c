@@ -83,7 +83,7 @@ uint32_t encode_Mul(instruction_t *instr) {
         fprintf(stderr, "Unknown move instruction");
     }
 
-    if (instr->operand_count >= 2 && instr->operands[0].type == REGISTER
+    if (instr->operand_count >= 3 && instr->operands[0].type == REGISTER
         && instr->operands[1].type == REGISTER
         && instr->operands[2].type == REGISTER) {
         encoding |= (instr->operands[2].value.reg_num & 0x1F) << 16;
