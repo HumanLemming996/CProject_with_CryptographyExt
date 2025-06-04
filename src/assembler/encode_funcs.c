@@ -301,7 +301,7 @@ uint32_t encode_Branch(instruction_t *instr) {
             encoding |= (offset & 0x03ffffff);
         } else if (instr->operand_count >= 1 && instr->operands[0].type == LABEL) {
             label_t label = labels[findLabel(instr->operands[0].value.label)];
-            uint32_t offset = label.address - instr->address;
+            uint32_t offset = (label.address - instr->address) / 4;
             encoding |= (offset & 0x03ffffff);
         } else {
             fprintf(stderr, "Expected literal value for 'b' instruction");
@@ -341,7 +341,7 @@ uint32_t encode_Branch(instruction_t *instr) {
             encoding |= (offset & 0x0007ffff) << 5;
         } else if (instr->operand_count >= 1 && instr->operands[0].type == LABEL) {
             label_t label = labels[findLabel(instr->operands[0].value.label)];
-            uint32_t offset = label.address - instr->address;
+            uint32_t offset = (label.address - instr->address) / 4;
             encoding |= (offset & 0x0007ffff) << 5;
         } else {
             fprintf(stderr, "Expected literal value for 'b.' instruction");
