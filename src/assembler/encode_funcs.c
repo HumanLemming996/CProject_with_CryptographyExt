@@ -27,25 +27,70 @@ uint32_t encode_DPArith(instruction_t *instr) {
         fprintf(stderr, "Unknown DP instruction");
         exit(EXIT_FAILURE);
     }
-    encoding |= opc << 30;
+    encoding |= opc << 29;
 
     switch (instr->operands[instr->operand_count - 1].type) {
         case REGISTER: {
+            // so 0b0101 in bits 28-25
+            encoding |= 0x5 << 25;
 
             int rd = 0;
             int rn = 0;
             int rm = 0;
-            if (strncmp(instr->mnemonic, "add", 3) == 0) {
+            int opr = 0;
+            int operand = 0;
+
+            // setting opr for each shift
+            switch (instr->operands[instr->operand_count - 1].value.shift.shift_type) {
+                case LSL:
+                    opr = 0x8;
+                    break;
+
+                case LSR:
+                    opr = 0xA;
+                    break;
+
+                case ASR:
+                    opr = 0xC;
+                    break;
+
+                default: {
+                    fprintf(stderr, "unknown shift type");
+                    exit(EXIT_FAILURE);
+                }
+            }
+
+            encoding |= opr << 21;
+
+            if (strncmp(mns, "cm", 2) == 0) {
+                rd = ZR;
+                rn = instr->operands[0].value.reg_num;
+            } else if (strncmp(mns, "neg", 3) == 0) {
+                rd = instr->operands[0].value.reg_num;
+                rn = ZR;
+            } else if (strncmp(mns, "add", 3) == 0 || strncmp(mns, "sub", 3) == 0) {
                 rd = instr->operands[0].value.reg_num;
                 rn = instr->operands[1].value.reg_num;
-                rm = instr->operands[2].value.reg_num;
+            } else {
+                fprintf(stderr, "Unknown DP Instruction");
+                exit(EXIT_FAILURE);
             }
+
+            rm = instr->operands[instr->operand_count - 1].value.reg_num;
+            operand = instr->operands[instr->operand_count - 1].value.shift.amount;
+
+            encoding |= rd;
+            encoding |= rn << 5;
+            encoding |= operand << 10;
+            encoding |= rm << 16;
+
+            break;
         }
         case IMMEDIATE: {
             // so 0b100 in bits 28-26
-            encoding |= 0x4 << 28;
+            encoding |= 0x4 << 26;
             // arith so opi is 0b010 in bits 25-23
-            encoding |= 0x2 << 25;
+            encoding |= 0x2 << 23;
 
             int rd = 0;
             int rn = 0;
@@ -62,16 +107,24 @@ uint32_t encode_DPArith(instruction_t *instr) {
             } else if (strncmp(mns, "add", 3) == 0 || strncmp(mns, "sub", 3) == 0) {
                 rd = instr->operands[0].value.reg_num;
                 rn = instr->operands[1].value.reg_num;
+            } else {
+                fprintf(stderr, "Unknown DP Instruction");
+                exit(EXIT_FAILURE);
             }
+
             sh = instr->operands[instr->operand_count - 1].value.shift.shift_type == LSL;
             imm = instr->operands[instr->operand_count - 1].value.imm;
 
             encoding |= rd;
-            encoding |= rn << 9;
+            encoding |= rn << 5;
             encoding |= sh << 22;
-            encoding |= imm << 21;
+            encoding |= imm << 10;
+
+            break;
         }
-        default: ;
+        default:
+            fprintf(stderr, "Unknown DP");
+            exit(EXIT_FAILURE);
     }
     return encoding;
 }
