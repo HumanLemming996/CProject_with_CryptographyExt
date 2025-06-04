@@ -1,4 +1,7 @@
 #include "parse_funcs.h"
+
+#include <definitions.h>
+
 #include "definitions.h"
 #include "utility_funcs.h"
 #include <stdlib.h>
@@ -149,6 +152,17 @@ void parseInstruction(char *line, instruction_t *instr) {
     instr->operand_count = 0;
 
 
+
+    if (instr->type == DIRECTIVE) {
+        char *value = strtok(NULL, " ");
+        operand_t oper;
+        oper.type = IMMEDIATE;
+        if (strncmp(value, "0x", 2) == 0) {
+            oper.value.imm = strtoll(value, NULL, 16);
+        } else {
+            oper.value.imm = strtoll(value, NULL, 10);
+        }
+    }
     char *operand = strtok(NULL, ",");
     while (operand != NULL) {
         parseOperand(operand, &instr->operands[instr->operand_count]);

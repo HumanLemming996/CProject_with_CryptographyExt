@@ -23,6 +23,7 @@ typedef enum {
     MULTIPLY,
     BRANCH,
     SDT,
+    DIRECTIVE,
   } instr_type_t;
 
 typedef enum {

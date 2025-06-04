@@ -460,6 +460,8 @@ uint32_t encode(instruction_t *instr) {
             return encode_Mul(instr);
         case WIDE_MOVE:
             return encode_WM(instr);
+        case DIRECTIVE:
+            return instr->operands[0].value.imm;
         // case SHIFT_LSL:
         //     // ENCODE
         // case SHIFT_LSR:

@@ -64,6 +64,10 @@ instr_type_t decodeGroup(char *mnemonic) {
     if (strcmp(mnemonic, "ldr") == 0 || strcmp(mnemonic, "str") == 0) {
         return SDT;
     }
+    //DIRECTIVE
+    if (strcmp(mnemonic, ".int") == 0) {
+        return DIRECTIVE;
+    }
 }
 
 int findLabel(char *name) {
