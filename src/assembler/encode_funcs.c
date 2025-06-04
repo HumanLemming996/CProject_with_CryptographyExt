@@ -82,13 +82,13 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 exit(EXIT_FAILURE);
             }
 
-            if (instr->operands[instr->operand_count - 1].type == SHIFT) {
-                rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
-                operand = instr->operands[instr->operand_count - 1].value.shift.amount;
-            } else {
+            if (instr->operands[instr->operand_count - 1].type == REGISTER) {
                 opr = 0x8;
                 operand = 0;
                 rm = instr->operands[instr->operand_count - 1].value.reg_info.reg_num;
+            } else {
+                rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
+                operand = instr->operands[instr->operand_count - 1].value.shift.amount;
             }
 
             encoding |= rd;
@@ -124,12 +124,12 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 exit(EXIT_FAILURE);
             }
 
-            if (instr->operands[instr->operand_count - 1].type == SHIFT) {
-                sh = 1;
-                imm = instr->operands[instr->operand_count - 2].value.imm;
-            } else {
+            if (instr->operands[instr->operand_count - 1].type == IMMEDIATE) {
                 sh = 0;
                 imm = instr->operands[instr->operand_count - 1].value.imm;
+            } else {
+                sh = 1;
+                imm = instr->operands[instr->operand_count - 2].value.imm;
             }
 
             encoding |= rd;
