@@ -11,7 +11,7 @@ uint32_t encode_DPArith(instruction_t *instr) {
     char *mns = instr->mnemonic;
 
     // encoding sf (32 or 64 bitness)
-    encoding |= instr->operands[0].value.sf << 31;
+    encoding |= instr->operands[0].value.reg_info.sf << 31;
 
     // encoding of opc
     int opc = 0;
@@ -29,7 +29,7 @@ uint32_t encode_DPArith(instruction_t *instr) {
     }
     encoding |= opc << 29;
 
-    switch (instr->operands[instr->operand_count - 1].type) {
+    switch (instr->operands[instr->operand_count - 2].type) {
         case REGISTER: {
             // so 0b0101 in bits 28-25
             encoding |= 0x5 << 25;
@@ -64,19 +64,19 @@ uint32_t encode_DPArith(instruction_t *instr) {
 
             if (strncmp(mns, "cm", 2) == 0) {
                 rd = ZR;
-                rn = instr->operands[0].value.reg_num;
+                rn = instr->operands[0].value.reg_info.reg_num;
             } else if (strncmp(mns, "neg", 3) == 0) {
-                rd = instr->operands[0].value.reg_num;
+                rd = instr->operands[0].value.reg_info.reg_num;
                 rn = ZR;
             } else if (strncmp(mns, "add", 3) == 0 || strncmp(mns, "sub", 3) == 0) {
-                rd = instr->operands[0].value.reg_num;
-                rn = instr->operands[1].value.reg_num;
+                rd = instr->operands[0].value.reg_info.reg_num;
+                rn = instr->operands[1].value.reg_info.reg_num;
             } else {
                 fprintf(stderr, "Unknown DP Instruction");
                 exit(EXIT_FAILURE);
             }
 
-            rm = instr->operands[instr->operand_count - 1].value.reg_num;
+            rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
             operand = instr->operands[instr->operand_count - 1].value.shift.amount;
 
             encoding |= rd;
@@ -99,21 +99,21 @@ uint32_t encode_DPArith(instruction_t *instr) {
 
             if (strncmp(mns, "cm", 2) == 0) {
                 rd = ZR;
-                rn = instr->operands[0].value.reg_num;
+                rn = instr->operands[0].value.reg_info.reg_num;
 
             } else if (strncmp(mns, "neg", 3) == 0) {
-                rd = instr->operands[0].value.reg_num;
+                rd = instr->operands[0].value.reg_info.reg_num;
                 rn = ZR;
             } else if (strncmp(mns, "add", 3) == 0 || strncmp(mns, "sub", 3) == 0) {
-                rd = instr->operands[0].value.reg_num;
-                rn = instr->operands[1].value.reg_num;
+                rd = instr->operands[0].value.reg_info.reg_num;
+                rn = instr->operands[1].value.reg_info.reg_num;
             } else {
                 fprintf(stderr, "Unknown DP Instruction");
                 exit(EXIT_FAILURE);
             }
 
             sh = instr->operands[instr->operand_count - 1].value.shift.shift_type == LSL;
-            imm = instr->operands[instr->operand_count - 1].value.imm;
+            imm = instr->operands[instr->operand_count - 2].value.imm;
 
             encoding |= rd;
             encoding |= rn << 5;
