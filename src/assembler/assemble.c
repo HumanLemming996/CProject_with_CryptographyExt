@@ -62,6 +62,7 @@ void firstPass (FILE *input_file) {
 
 void secondPass(FILE *output_file) {
   for (int i = 0; i < instruction_count; i++) {
+    if (instructions[i].type == LABEL) continue;
     uint32_t encoded_instruction = encode(&instructions[i]);
     fwrite(&encoded_instruction, sizeof(uint32_t), 1, output_file);
   }
