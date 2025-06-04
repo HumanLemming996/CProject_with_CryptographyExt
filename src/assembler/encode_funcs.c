@@ -431,7 +431,7 @@ uint32_t encode_WM(instruction_t *instr) {
     }
 
     if (instr->operand_count >= 3 && instr->operands[2].type == SHIFT) {
-        const int hw = instr->operands[3].value.shift.amount / 16;
+        const int hw = instr->operands[2].value.shift.amount / 16;
         if (is32bit && hw < 2) {
             encoding |= hw << 22;
         } else if (!is32bit && hw < 4) {
