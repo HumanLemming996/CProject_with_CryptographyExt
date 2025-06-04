@@ -16,13 +16,13 @@ uint32_t encode_DPArith(instruction_t *instr) {
     // encoding of opc
     int opc = 0;
     if (strcmp(mns, "add") == 0) {
-        opc = 0;
+        opc = 0x0;
     } else if (strcmp(mns, "adds") == 0 || strcmp(mns, "cmn") == 0) {
-        opc = 1;
+        opc = 0x1;
     } else if (strcmp(mns, "sub") == 0 || strcmp(mns, "neg") == 0) {
-        opc = 2;
+        opc = 0x2;
     } else if (strcmp(mns, "subs") == 0 || strcmp(mns, "cmp") == 0 || strcmp(mns, "negs") == 0) {
-        opc = 3;
+        opc = 0x3;
     } else {
         fprintf(stderr, "Unknown DP instruction");
         exit(EXIT_FAILURE);
@@ -129,6 +129,74 @@ uint32_t encode_DPArith(instruction_t *instr) {
     return encoding;
 }
 
+uint32_t encode_DPLogical(instruction_t *instr) {
+    uint32_t encoding = 0;
+    char *mns = instr->mnemonic;
+
+    // encoding sf (32 or 64 bitness)
+    encoding |= instr->operands[0].value.sf << 31;
+
+    // bits 28-25 are 0b0101
+    encoding |= 0x5 << 25;
+
+    int rd = 0;
+    int rn = 0;
+    int rm = 0;
+    int operand = 0;
+
+    if (strcmp(mns, "tst") == 0) {
+        rd = ZR;
+        rn = instr->operands[0].value.reg_num;
+    } else if (strcmp(mns, "mvn") == 0 || strcmp(mns, "mov") == 0) {
+        rd = instr->operands[0].value.reg_num;
+        rn = ZR;
+    } else {
+        rd = instr->operands[0].value.reg_num;
+        rn = instr->operands[1].value.reg_num;
+    }
+
+    if (strcmp(mns, "mov") != 0) {
+        operand = instr->operands[instr->operand_count - 1].value.shift.amount;
+    }
+    rm = instr->operands[instr->operand_count - 2].value.reg_num;
+    int shift = instr->operands[instr->operand_count - 1].value.shift.shift_type;
+
+    encoding |= rd;
+    encoding |= rn << 5;
+    encoding |= rm << 16;
+    encoding |= operand << 10;
+    encoding |= shift << 22;
+
+    if (strcmp(mns, "and") == 0) {
+        // setting opc, then N
+        encoding |= 0x0 << 29;
+        encoding |= 0x0 << 21;
+    } else if (strcmp(mns, "bic") == 0) {
+        encoding |= 0x0 << 29;
+        encoding |= 0x1 << 21;
+    } else if (strcmp(mns, "orr") == 0) {
+        encoding |= 0x1 << 29;
+        encoding |= 0x0 << 21;
+    } else if (strcmp(mns, "orn") == 0) {
+        encoding |= 0x1 << 29;
+        encoding |= 0x1 << 21;
+    } else if (strcmp(mns, "eor") == 0) {
+        encoding |= 0x2 << 29;
+        encoding |= 0x0 << 21;
+    } else if (strcmp(mns, "eon") == 0) {
+        encoding |= 0x2 << 29;
+        encoding |= 0x1 << 21;
+    } else if (strcmp(mns, "ands") == 0) {
+        encoding |= 0x3 << 29;
+        encoding |= 0x0 << 21;
+    } else if (strcmp(mns, "bics") == 0) {
+        encoding |= 0x3 << 29;
+        encoding |= 0x1 << 21;
+    }
+
+    return encoding;
+}
+
 uint32_t encode_SDT(instruction_t *instr) {
     uint32_t encoding = 0;
     return encoding;
@@ -186,9 +254,9 @@ uint32_t encode_WM(instruction_t *instr) {
 uint32_t encode(instruction_t *instr) {
     switch (instr->type) {
         case ARITHMETIC:
-            return encode_DP(instr);
+            return encode_DPArith(instr);
         case LOGICAL:
-            return encode_DP(instr);
+            return encode_DPLogical(instr);
         case SDT:
             return encode_SDT(instr);
         case BRANCH:
