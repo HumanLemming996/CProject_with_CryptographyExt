@@ -7,6 +7,8 @@
 #define MAX_LABELS 128
 #define MAX_INSTRUCTIONS 256
 
+#define ZR 31
+
 #include <stdint.h>
 
 // FIRST_BITS
