@@ -134,7 +134,7 @@ uint32_t encode_DPLogical(instruction_t *instr) {
     char *mns = instr->mnemonic;
 
     // encoding sf (32 or 64 bitness)
-    encoding |= instr->operands[0].value.sf << 31;
+    encoding |= instr->operands[0].value.reg_info.sf << 31;
 
     // bits 28-25 are 0b0101
     encoding |= 0x5 << 25;
@@ -174,10 +174,10 @@ uint32_t encode_DPLogical(instruction_t *instr) {
     } else if (strcmp(mns, "bic") == 0) {
         encoding |= 0x0 << 29;
         encoding |= 0x1 << 21;
-    } else if (strcmp(mns, "orr") == 0) {
+    } else if (strcmp(mns, "orr") == 0 || strcmp(mns, "mov") == 0) {
         encoding |= 0x1 << 29;
         encoding |= 0x0 << 21;
-    } else if (strcmp(mns, "orn") == 0) {
+    } else if (strcmp(mns, "orn") == 0 || strcmp(mns, "mvn") == 0) {
         encoding |= 0x1 << 29;
         encoding |= 0x1 << 21;
     } else if (strcmp(mns, "eor") == 0) {
@@ -186,7 +186,7 @@ uint32_t encode_DPLogical(instruction_t *instr) {
     } else if (strcmp(mns, "eon") == 0) {
         encoding |= 0x2 << 29;
         encoding |= 0x1 << 21;
-    } else if (strcmp(mns, "ands") == 0) {
+    } else if (strcmp(mns, "ands") == 0 || strcmp(mns, "tst") == 0) {
         encoding |= 0x3 << 29;
         encoding |= 0x0 << 21;
     } else if (strcmp(mns, "bics") == 0) {
