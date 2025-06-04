@@ -32,6 +32,13 @@ typedef enum {
   } op_type_t;
 
 typedef enum {
+    LSL,
+    LSR,
+    ASR,
+    ROR,
+} shift_t;
+
+typedef enum {
     ONE_REGISTER, // [reg]
     TWO_REGISTER, // [reg1, reg2]
     REG_IMM    // [reg, imm]
@@ -49,7 +56,10 @@ typedef struct {
             uint8_t sf;
         } reg_info;
         int64_t imm;
-        int shift_amount;
+        struct {
+            int amount;
+            shift_t shift_type;
+        } shift;
         char label[32];
         // Added reg2 and isPre for cases such as [reg1, reg2] and [reg1, offset]!
         // format would provide the type of the memory for the operand, such as [reg], [reg, offset], [reg, reg]

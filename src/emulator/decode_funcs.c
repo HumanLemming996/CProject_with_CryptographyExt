@@ -61,7 +61,7 @@ void decodeDPIReg(state_t *state) {
     info->ra = info->operand & 0x1F;
     // int x = (info->operand >> 5) & 0x1;
   } else {
-    fprintf(stderr, "Undefined Instruction\n");
+    fprintf(stderr, "Undefined DPI Instruction\n");
   }
 
   // uint8_t shift = (instruction >> 22) & 0x3;
@@ -131,14 +131,14 @@ void decodeDPIImm(state_t *state) {
       const uint32_t hw = (instruction >> 21) & FIRST_2_BITS;
       // in 32 bit mode hw can only be 0 or 1
       if (!dec_inf->sf && hw > 1) {
-        fprintf(stderr, "unknown instruciton");
+        fprintf(stderr, "Unknown DPI Instruction");
       }
       dec_inf->operand = operand;
       dec_inf->hw = hw;
       break;
 
     default:
-      fprintf(stderr, "Unknown Instruction");
+      fprintf(stderr, "Unknown DPI Instruction");
       state->terminated = 1;
       break;
   }

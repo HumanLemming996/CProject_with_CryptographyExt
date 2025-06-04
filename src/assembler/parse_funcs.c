@@ -75,17 +75,52 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
             operand->value.memory.offset = 0;
             operand->value.memory.type = ONE_REGISTER;
         }
-
-
-    } else if (strncmp(operand_str, "lsl", 3) == 0) { //Shift op - Need to expand this to support all types of shifts lsl, lsr, asr, ror
+    } else if (strncmp(operand_str, "lsl", 3) == 0) { //LSL shift
         operand->type = SHIFT;
         char *shift_type = strtok(operand_str, " ");
         char *amount = strtok(NULL, " ");
+        operand->value.shift.shift_type = LSL;
         if (amount[0] == '#') {
             if (strncmp(amount + 1, "0x", 2) == 0) {
-                operand->value.shift_amount = strtol(amount + 1, NULL, 16);
+                operand->value.shift.amount = strtol(amount + 1, NULL, 16);
             } else {
-                operand->value.shift_amount = strtol(amount + 1, NULL, 10);
+                operand->value.shift.amount = strtol(amount + 1, NULL, 10);
+            }
+        }
+    } else if (strncmp(operand_str, "lsr", 3) == 0) { //LSL shift
+        operand->type = SHIFT;
+        char *shift_type = strtok(operand_str, " ");
+        char *amount = strtok(NULL, " ");
+        operand->value.shift.shift_type = LSR;
+        if (amount[0] == '#') {
+            if (strncmp(amount + 1, "0x", 2) == 0) {
+                operand->value.shift.amount = strtol(amount + 1, NULL, 16);
+            } else {
+                operand->value.shift.amount = strtol(amount + 1, NULL, 10);
+            }
+        }
+    } else if (strncmp(operand_str, "asr", 3) == 0) { //LSL shift
+        operand->type = SHIFT;
+        char *shift_type = strtok(operand_str, " ");
+        char *amount = strtok(NULL, " ");
+        operand->value.shift.shift_type = ASR;
+        if (amount[0] == '#') {
+            if (strncmp(amount + 1, "0x", 2) == 0) {
+                operand->value.shift.amount = strtol(amount + 1, NULL, 16);
+            } else {
+                operand->value.shift.amount = strtol(amount + 1, NULL, 10);
+            }
+        }
+    } else if (strncmp(operand_str, "ror", 3) == 0) { //LSL shift
+        operand->type = SHIFT;
+        char *shift_type = strtok(operand_str, " ");
+        char *amount = strtok(NULL, " ");
+        operand->value.shift.shift_type = ROR;
+        if (amount[0] == '#') {
+            if (strncmp(amount + 1, "0x", 2) == 0) {
+                operand->value.shift.amount = strtol(amount + 1, NULL, 16);
+            } else {
+                operand->value.shift.amount = strtol(amount + 1, NULL, 10);
             }
         }
     } else { //Label op

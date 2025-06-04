@@ -1,12 +1,12 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <assert.h>
 #include "definitions.h"
 #include "decode_funcs.h"
 #include "execute_funcs.h"
 #include "io_funcs.h"
 #include "utility_funcs.h"
-
 void incrementPC(state_t *state) {
   state->registers[PC] += PC_INCREMENT;
 }
@@ -45,7 +45,6 @@ void execute(state_t *state) {
 
 int main(int argc, char **argv) {
   state_t *state = newState();
-
   loadBinary(state, argv[1]);
 
   while (!(state->terminated)) {
