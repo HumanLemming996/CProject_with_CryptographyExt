@@ -358,7 +358,7 @@ uint32_t encode_Mul(instruction_t *instr) {
     encoding |= 0x1B000000;
 
     if (instr->operands[0].type == REGISTER) {
-        int sf = instr->operands[0].value.sf;
+        int sf = instr->operands[0].value.reg_info.sf;
         encoding |= sf << 31;
     } else {
         fprintf(stderr, "Register operand missing for move instruction");
@@ -366,10 +366,10 @@ uint32_t encode_Mul(instruction_t *instr) {
 
     if (strcmp(instr->mnemonic, "madd") == 0) {
         encoding |= 0x0 << 15;
-        encoding |= (instr->operands[3].value.reg_num & 0x1F) << 10;
+        encoding |= (instr->operands[3].value.reg_info.reg_num & 0x1F) << 10;
     } else if (strcmp(instr->mnemonic, "msub") == 0) {
         encoding |= 0x1 << 15;
-        encoding |= (instr->operands[3].value.reg_num & 0x1F) << 10;
+        encoding |= (instr->operands[3].value.reg_info.reg_num & 0x1F) << 10;
     } else if (strcmp(instr->mnemonic, "mul") == 0) {
         encoding |= 0x0 << 15;
         encoding |= (0x1F) << 10;
@@ -383,9 +383,9 @@ uint32_t encode_Mul(instruction_t *instr) {
     if (instr->operand_count >= 3 && instr->operands[0].type == REGISTER
         && instr->operands[1].type == REGISTER
         && instr->operands[2].type == REGISTER) {
-        encoding |= (instr->operands[2].value.reg_num & 0x1F) << 16;
-        encoding |= (instr->operands[1].value.reg_num & 0x1F) << 5;
-        encoding |= (instr->operands[0].value.reg_num & 0x1F);
+        encoding |= (instr->operands[2].value.reg_info.reg_num & 0x1F) << 16;
+        encoding |= (instr->operands[1].value.reg_info.reg_num & 0x1F) << 5;
+        encoding |= (instr->operands[0].value.reg_info.reg_num & 0x1F);
     } else {
         fprintf(stderr, "Register operand missing for move instruction");
     }
@@ -400,7 +400,7 @@ uint32_t encode_WM(instruction_t *instr) {
     int is32bit = 0;
 
     if (instr->operands[0].type == REGISTER) {
-        int sf = instr->operands[0].value.sf;
+        int sf = instr->operands[0].value.reg_info.sf;
         encoding |= sf << 31;
         is32bit = sf == 0;
     } else {
@@ -418,7 +418,7 @@ uint32_t encode_WM(instruction_t *instr) {
     }
 
     if (instr->operand_count >= 1 && instr->operands[0].type == REGISTER) {
-        encoding |= instr->operands[0].value.reg_num & 0x1F;
+        encoding |= instr->operands[0].value.reg_info.reg_num & 0x1F;
     } else {
         fprintf(stderr, "Register operand missing for move instruction");
     }
