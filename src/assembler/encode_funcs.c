@@ -6,8 +6,73 @@
 
 #include "definitions.h"
 
-uint32_t encode_DP(instruction_t *instr) {
+uint32_t encode_DPArith(instruction_t *instr) {
     uint32_t encoding = 0;
+    char *mns = instr->mnemonic;
+
+    // encoding sf (32 or 64 bitness)
+    encoding |= instr->operands[0].value.sf << 31;
+
+    // encoding of opc
+    int opc = 0;
+    if (strcmp(mns, "add") == 0) {
+        opc = 0;
+    } else if (strcmp(mns, "adds") == 0 || strcmp(mns, "cmn") == 0) {
+        opc = 1;
+    } else if (strcmp(mns, "sub") == 0 || strcmp(mns, "neg") == 0) {
+        opc = 2;
+    } else if (strcmp(mns, "subs") == 0 || strcmp(mns, "cmp") == 0 || strcmp(mns, "negs") == 0) {
+        opc = 3;
+    } else {
+        fprintf(stderr, "Unknown DP instruction");
+        exit(EXIT_FAILURE);
+    }
+    encoding |= opc << 30;
+
+    switch (instr->operands[instr->operand_count - 1].type) {
+        case REGISTER: {
+
+            int rd = 0;
+            int rn = 0;
+            int rm = 0;
+            if (strncmp(instr->mnemonic, "add", 3) == 0) {
+                rd = instr->operands[0].value.reg_num;
+                rn = instr->operands[1].value.reg_num;
+                rm = instr->operands[2].value.reg_num;
+            }
+        }
+        case IMMEDIATE: {
+            // so 0b100 in bits 28-26
+            encoding |= 0x4 << 28;
+            // arith so opi is 0b010 in bits 25-23
+            encoding |= 0x2 << 25;
+
+            int rd = 0;
+            int rn = 0;
+            int sh = 0;
+            int imm = 0;
+
+            if (strncmp(mns, "cm", 2) == 0) {
+                rd = ZR;
+                rn = instr->operands[0].value.reg_num;
+
+            } else if (strncmp(mns, "neg", 3) == 0) {
+                rd = instr->operands[0].value.reg_num;
+                rn = ZR;
+            } else if (strncmp(mns, "add", 3) == 0 || strncmp(mns, "sub", 3) == 0) {
+                rd = instr->operands[0].value.reg_num;
+                rn = instr->operands[1].value.reg_num;
+            }
+            sh = instr->operands[instr->operand_count - 1].value.shift.shift_type == LSL;
+            imm = instr->operands[instr->operand_count - 1].value.imm;
+
+            encoding |= rd;
+            encoding |= rn << 9;
+            encoding |= sh << 22;
+            encoding |= imm << 21;
+        }
+        default: ;
+    }
     return encoding;
 }
 

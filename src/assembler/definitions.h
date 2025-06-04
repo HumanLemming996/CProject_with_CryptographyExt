@@ -7,6 +7,8 @@
 #define MAX_LABELS 128
 #define MAX_INSTRUCTIONS 256
 
+#define ZR 31
+
 #include <stdint.h>
 
 typedef enum {
@@ -41,6 +43,7 @@ typedef struct {
     // union containing operand info, regNum, imm_val, label, memory_val
     union {
         int reg_num;
+        int sf;
         int64_t imm;
         struct {
             int amount;
