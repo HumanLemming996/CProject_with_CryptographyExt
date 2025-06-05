@@ -446,6 +446,10 @@ uint32_t encode_WM(instruction_t *instr) {
     return encoding;
 }
 
+uint32_t encode_Directive(instruction_t *instr) {
+    return instr->operands[0].value.imm;
+}
+
 uint32_t encode(instruction_t *instr) {
     switch (instr->type) {
         case ARITHMETIC:
@@ -462,17 +466,11 @@ uint32_t encode(instruction_t *instr) {
             return encode_WM(instr);
         case DIRECTIVE:
             return instr->operands[0].value.imm;
-        // case SHIFT_LSL:
-        //     // ENCODE
-        // case SHIFT_LSR:
-        //     // ENCODE
-        // case SHIFT_ASR:
-        //     // ENCODE
-        // case SHIFT_ROR:
-        //     // ENCODE
-
-
         default:
             return 0x00000000;
+
+        uint32_t (*encodeFuncs[7]) (instruction_t*) = {encode_DPArith, encode_DPLogical, encode_WM, encode_Mul,
+                                                        encode_Branch, encode_SDT, encode_Directive};
+        return encodeFuncs[instr->type](instr);
     }
 }
