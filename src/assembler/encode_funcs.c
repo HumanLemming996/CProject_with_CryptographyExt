@@ -30,7 +30,14 @@ uint32_t encode_DPArith(instruction_t *instr) {
     }
     encoding |= opc << 29;
 
-    switch (instr->operands[instr->operand_count - 2].type) {
+    int i_type = 0;
+    if (instr->operands[instr->operand_count - 1].type == SHIFT) {
+        i_type = instr->operand_count - 2;
+    } else {
+        i_type = instr->operand_count - 1;
+    }
+
+    switch (instr->operands[i_type].type) {
         case REGISTER: {
             // so 0b0101 in bits 28-25
             encoding |= 0x5 << 25;
@@ -41,27 +48,28 @@ uint32_t encode_DPArith(instruction_t *instr) {
             int opr = 0;
             int operand = 0;
 
-            // setting opr for each shift
-            switch (instr->operands[instr->operand_count - 1].value.shift.shift_type) {
-                case LSL:
-                    opr = 0x8;
-                    break;
 
-                case LSR:
-                    opr = 0xA;
-                    break;
+            if (instr->operands[instr->operand_count - 1].type == SHIFT) {
+                // setting opr for each shift
+                switch (instr->operands[instr->operand_count - 1].value.shift.shift_type) {
+                    case LSL:
+                        opr = 0x8;
+                        break;
 
-                case ASR:
-                    opr = 0xC;
-                    break;
+                    case LSR:
+                        opr = 0xA;
+                        break;
 
-                default: {
-                    fprintf(stderr, "unknown shift type");
-                    exit(EXIT_FAILURE);
+                    case ASR:
+                        opr = 0xC;
+                        break;
+
+                    default: {
+                        fprintf(stderr, "unknown shift type");
+                        exit(EXIT_FAILURE);
+                    }
                 }
             }
-
-            encoding |= opr << 21;
 
             if (strncmp(mns, "cm", 2) == 0) {
                 rd = ZR;
@@ -77,13 +85,20 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 exit(EXIT_FAILURE);
             }
 
-            rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
-            operand = instr->operands[instr->operand_count - 1].value.shift.amount;
+            if (instr->operands[instr->operand_count - 1].type == SHIFT) {
+                rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
+                operand = instr->operands[instr->operand_count - 1].value.shift.amount;
+            } else {
+                opr = 0x8;
+                operand = 0;
+                rm = instr->operands[instr->operand_count - 1].value.reg_info.reg_num;
+            }
 
             encoding |= rd;
             encoding |= rn << 5;
             encoding |= operand << 10;
             encoding |= rm << 16;
+            encoding |= opr << 21;
 
             break;
         }
@@ -101,7 +116,6 @@ uint32_t encode_DPArith(instruction_t *instr) {
             if (strncmp(mns, "cm", 2) == 0) {
                 rd = ZR;
                 rn = instr->operands[0].value.reg_info.reg_num;
-
             } else if (strncmp(mns, "neg", 3) == 0) {
                 rd = instr->operands[0].value.reg_info.reg_num;
                 rn = ZR;
@@ -113,8 +127,16 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 exit(EXIT_FAILURE);
             }
 
-            sh = instr->operands[instr->operand_count - 1].value.shift.shift_type == LSL;
-            imm = instr->operands[instr->operand_count - 2].value.imm;
+            if (instr->operands[instr->operand_count - 1].value.shift.amount == 0) {
+                sh = 0;
+                imm = instr->operands[instr->operand_count - 2].value.imm;
+            } else if (instr->operands[instr->operand_count - 1].value.shift.amount == 12) {
+                sh = 1;
+                imm = instr->operands[instr->operand_count - 2].value.imm;
+            } else {
+                fprintf(stderr, "immediate shift can only be 0 or 12");
+                exit(EXIT_FAILURE);
+            }
 
             encoding |= rd;
             encoding |= rn << 5;
@@ -157,11 +179,15 @@ uint32_t encode_DPLogical(instruction_t *instr) {
         rn = instr->operands[1].value.reg_info.reg_num;
     }
 
-    if (strcmp(mns, "mov") != 0) {
+    if (instr->operands[instr->operand_count - 1].type == REGISTER) {
+        rm = instr->operands[instr->operand_count - 1].value.reg_info.reg_num;
+        operand = 0;
+        shift = LSL;
+    } else {
+        rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
         operand = instr->operands[instr->operand_count - 1].value.shift.amount;
         shift = instr->operands[instr->operand_count - 1].value.shift.shift_type;
     }
-    rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
 
     encoding |= rd;
     encoding |= rn << 5;
@@ -433,9 +459,9 @@ uint32_t encode_WM(instruction_t *instr) {
     if (instr->operand_count >= 3 && instr->operands[2].type == SHIFT) {
         const int hw = instr->operands[2].value.shift.amount / 16;
         if (is32bit && hw < 2) {
-            encoding |= hw << 22;
+            encoding |= hw << 21;
         } else if (!is32bit && hw < 4) {
-            encoding |= hw << 22;
+            encoding |= hw << 21;
         } else {
             fprintf(stderr, "Shift amount too large for move instruction");
         }
