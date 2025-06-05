@@ -48,23 +48,26 @@ uint32_t encode_DPArith(instruction_t *instr) {
             int opr = 0;
             int operand = 0;
 
-            // setting opr for each shift
-            switch (instr->operands[instr->operand_count - 1].value.shift.shift_type) {
-                case LSL:
-                    opr = 0x8;
-                    break;
 
-                case LSR:
-                    opr = 0xA;
-                    break;
+            if (instr->operands[instr->operand_count - 1].type == SHIFT) {
+                // setting opr for each shift
+                switch (instr->operands[instr->operand_count - 1].value.shift.shift_type) {
+                    case LSL:
+                        opr = 0x8;
+                        break;
 
-                case ASR:
-                    opr = 0xC;
-                    break;
+                    case LSR:
+                        opr = 0xA;
+                        break;
 
-                default: {
-                    fprintf(stderr, "unknown shift type");
-                    exit(EXIT_FAILURE);
+                    case ASR:
+                        opr = 0xC;
+                        break;
+
+                    default: {
+                        fprintf(stderr, "unknown shift type");
+                        exit(EXIT_FAILURE);
+                    }
                 }
             }
 
