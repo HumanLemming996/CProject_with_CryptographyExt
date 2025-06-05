@@ -7,11 +7,11 @@
 void removeWhitespace(char *str) {
     int start = 0;
     int end = strlen(str) - 1;
-    while (str[start] == ' ' || str[start] == '\n') {
+    while (str[start] == ' ' || str[start] == '\n' || str[start] == '\r') {
         start++;
     }
 
-    while (end >= start && (str[end] == ' ' || str[end] == '\n')) {
+    while (end >= start && (str[end] == ' ' || str[end] == '\n' || str[end] == '\r')) {
         end--;
     }
 
