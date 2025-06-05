@@ -37,17 +37,6 @@ void firstPass (FILE *input_file) {
     if (colon_pos) {
       *colon_pos = '\0';
       addLabel(line, current_address);
-
-      char *label_instr = skipWhitespace(line);
-      if (strlen(label_instr) > 0) {
-        instruction_t instr;
-        instr.line_num = line_number;
-        instr.address = current_address;
-        parseInstruction(label_instr, &instr);
-        instructions[instruction_count] = instr;
-        instruction_count++;
-        current_address += 4;
-      }
     } else {
       instruction_t instr;
       instr.line_num = line_number;
@@ -69,13 +58,15 @@ void secondPass(FILE *output_file) {
 }
 
 int main(int argc, char **argv) {
-  FILE *input_file = fopen(argv[1], "r");
+  //FILE *input_file = fopen(argv[1], "r");
+  FILE *input_file = fopen("C:/Users/kushm/Documents/Uni/PPTs/C Project/armv8_testsuite/test/test_cases/branch/b1.s", "rb");
   firstPass(input_file);
 
-  FILE *output_file = fopen(argv[2], "wb");
-  secondPass(output_file);
+
+  //FILE *output_file = fopen(argv[2], "wb");
+  //secondPass(output_file);
   fclose(input_file);
-  fclose(output_file);
+  //fclose(output_file);
 
   printf("Done");
   return EXIT_SUCCESS;
