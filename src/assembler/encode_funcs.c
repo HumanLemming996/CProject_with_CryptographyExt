@@ -82,13 +82,13 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 exit(EXIT_FAILURE);
             }
 
-            if (instr->operands[instr->operand_count - 1].type == SHIFT) {
+            if (instr->operands[instr->operand_count - 1].value.shift.amount != 0 ) {
                 rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
                 operand = instr->operands[instr->operand_count - 1].value.shift.amount;
             } else {
                 opr = 0x8;
                 operand = 0;
-                rm = instr->operands[instr->operand_count - 1].value.reg_info.reg_num;
+                rm = instr->operands[instr->operand_count - 2].value.reg_info.reg_num;
             }
 
             encoding |= rd;
