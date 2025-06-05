@@ -34,13 +34,6 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
             operand->value.reg_info.reg_num = reg_num;
         }
 
-        int sf = 0;
-        if (operand_str[0] == 'x' || operand_str[0] == 'r') {
-            sf = 1;
-        }
-
-        operand->value.reg_info.sf = sf;
-
     } else if (operand_str[0] == '#') { // Immediate op
         operand->type = IMMEDIATE;
         operand->value.imm = parseImmediate(operand_str + 1);
