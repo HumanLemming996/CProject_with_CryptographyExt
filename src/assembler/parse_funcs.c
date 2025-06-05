@@ -9,6 +9,14 @@
 #include <stdint.h>
 #include <string.h>
 
+int64_t parseImmediate(char *str) {
+    if (strncmp(str, "0x", 2) == 0) {
+        return strtoll(str, NULL, 16);
+    } else {
+        return  strtoll(str, NULL, 10);
+    }
+}
+
 void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
     removeWhitespace(operand_str);
 
@@ -35,11 +43,7 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
 
     } else if (operand_str[0] == '#') { // Immediate op
         operand->type = IMMEDIATE;
-        if (strncmp(operand_str + 1, "0x", 2) == 0) {
-            operand->value.imm = strtoll(operand_str+1, NULL, 16);
-        } else {
-            operand->value.imm = strtoll(operand_str + 1, NULL, 10);
-        }
+        operand->value.imm = parseImmediate(operand_str + 1);
     } else if (operand_str[0] == '[') { //Memory op
         operand->type = MEMORY;
         char *end_bracket = strchr(operand_str, ']');
@@ -61,11 +65,7 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
             removeWhitespace(arg2_str);
             // Handles case where 2nd arg is offset
             if (arg2_str[0] == '#') {
-                if (strncmp(arg2_str + 1, "0x", 2) == 0) {
-                    operand->value.memory.offset = strtoll(arg2_str + 1, NULL, 16);
-                } else {
-                    operand->value.memory.offset = strtoll(arg2_str + 1, NULL, 10);
-                }
+                operand->value.memory.offset = parseImmediate(arg2_str + 1);
                 operand->value.memory.type = REG_IMM;
             } else {  // Handles case where 2nd arg is known to be reg
                 int reg2_num = strtol(arg2_str + 1, NULL, 10);
@@ -154,14 +154,10 @@ void parseInstruction(char *line, instruction_t *instr) {
 
 
     if (instr->type == DIRECTIVE) {
-        char *value = strtok(NULL, " ");
-        operand_t oper;
-        oper.type = IMMEDIATE;
-        if (strncmp(value, "0x", 2) == 0) {
-            oper.value.imm = strtoll(value, NULL, 16);
-        } else {
-            oper.value.imm = strtoll(value, NULL, 10);
-        }
+        char *value_str = strtok(NULL, " ");
+        operand_t operand;
+        operand.type = IMMEDIATE;
+        operand.value.imm = parseImmediate(value_str);
     }
     char *operand = strtok(NULL, ",");
     while (operand != NULL) {
