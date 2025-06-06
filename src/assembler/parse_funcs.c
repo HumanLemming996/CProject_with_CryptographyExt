@@ -20,7 +20,7 @@ int64_t parseImmediate(char *str) {
 void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
     removeWhitespace(operand_str);
 
-    if (operand_str[0] == 'x' || operand_str[0] == 'w' || operand_str[0] == 'r') { // Register op
+    if (operand_str[0] == 'x' || operand_str[0] == 'w') { // Register op
         operand->type = REGISTER;
         // Assume sf as 1 initially, if w reg then set to 0
         operand->value.reg_info.sf = 1;
@@ -151,6 +151,7 @@ void parseInstruction(char *line, instruction_t *instr) {
         operand_t operand;
         operand.type = IMMEDIATE;
         operand.value.imm = parseImmediate(value_str);
+        instr->operands[0] = operand;
     }
     char *operand = strtok(NULL, ",");
     while (operand != NULL) {

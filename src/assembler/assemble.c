@@ -37,7 +37,6 @@ void firstPass (FILE *input_file) {
     if (colon_pos) {
       *colon_pos = '\0';
       addLabel(line, current_address);
-      label_count++;
     } else {
       instruction_t instr;
       instr.line_num = line_number;
