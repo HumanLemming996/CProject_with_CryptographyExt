@@ -1,7 +1,6 @@
 #include "parse_funcs.h"
 
 #include <ctype.h>
-#include <definitions.h>
 
 #include "definitions.h"
 #include "utility_funcs.h"
