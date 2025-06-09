@@ -31,7 +31,7 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
         if (operand_str[1] == 'z') {
             reg_num = 31;
         }
-        if (reg_num < 0 || reg_num > 30) {
+        if (reg_num < 0 || reg_num > 31) {
             fprintf(stderr, "Invalid register number");
         } else {
             operand->value.reg_info.reg_num = reg_num;
