@@ -160,18 +160,21 @@ void parseInstruction(char *line, instruction_t *instr) {
         removeWhitespace(operand);
         if (operand[0] == '[') {
             char *op2_str = strtok(NULL, ",");
-            if (strchr(op2_str, ']') != NULL) {
-                strcat(operand, ",");
-                strcat(operand, op2_str);
-                parseOperand(operand, &instr->operands[instr->operand_count]);
+            if (op2_str != NULL && strchr(op2_str, ']') != NULL) {
+                char combined[128];
+                strcat(combined, operand);
+                strcat(combined, ",");
+                strcat(combined, op2_str);
+                parseOperand(combined, &instr->operands[instr->operand_count]);
                 instr->operand_count++;
                 operand = strtok(NULL, ",");
             } else {
-                strcat(operand, "]");
                 parseOperand(operand, &instr->operands[instr->operand_count]);
                 instr->operand_count++;
-                parseOperand(op2_str, &instr->operands[instr->operand_count]);
-                instr->operand_count++;
+                if (op2_str != NULL) {
+                    parseOperand(op2_str, &instr->operands[instr->operand_count]);
+                    instr->operand_count++;
+                }
                 operand = strtok(NULL, ",");
             }
         } else {
