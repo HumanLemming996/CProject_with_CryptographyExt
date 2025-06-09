@@ -20,7 +20,7 @@ int64_t parseImmediate(char *str) {
 void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
     removeWhitespace(operand_str);
 
-    if ((operand_str[0] == 'x' || operand_str[0] == 'w') && isdigit(operand_str[1])) { // Register op
+    if ((operand_str[0] == 'x' || operand_str[0] == 'w') && (isdigit(operand_str[1]) || operand_str[1] == 'z')) { // Register op
         operand->type = REGISTER;
         // Assume sf as 1 initially, if w reg then set to 0
         operand->value.reg_info.sf = 1;
@@ -28,6 +28,9 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
             operand->value.reg_info.sf = 0;
         }
         int reg_num = strtol(operand_str + 1, NULL, 10);
+        if (operand_str[1] == 'z') {
+            reg_num = 31;
+        }
         if (reg_num < 0 || reg_num > 30) {
             fprintf(stderr, "Invalid register number");
         } else {
