@@ -1,5 +1,6 @@
 #include "parse_funcs.h"
 
+#include <ctype.h>
 #include <definitions.h>
 
 #include "definitions.h"
@@ -20,7 +21,7 @@ int64_t parseImmediate(char *str) {
 void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
     removeWhitespace(operand_str);
 
-    if (operand_str[0] == 'x' || operand_str[0] == 'w') { // Register op
+    if ((operand_str[0] == 'x' || operand_str[0] == 'w') && isdigit(operand_str[1])) { // Register op
         operand->type = REGISTER;
         // Assume sf as 1 initially, if w reg then set to 0
         operand->value.reg_info.sf = 1;
