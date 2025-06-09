@@ -281,15 +281,16 @@ uint32_t encode_SDT(instruction_t *instr) {
 	encoding |= ((uint32_t) xn) << 5;
 	encoding |= ((uint32_t) L) << 22;
     int U = 0;
-    if (instr->operand_count == 2 && !instr->operands[1].value.memory.isPre) {
-        encoding |= 0x1 << 24;
-        U = 1;
-    }
+
 	switch (instr->operands[1].value.memory.type) {
 		case ONE_REGISTER: {
 			// Logic for Post indexed
 			operand_t op3 = ops[2];
 		    int64_t simm;
+		    if (instr->operand_count == 2 && !instr->operands[1].value.memory.isPre) {
+		        encoding |= 0x1 << 24;
+		        U = 1;
+		    }
 		    if (instr->operand_count >= 3) {
 		        simm = instr->operands[2].value.imm;
 		    } else {
@@ -324,7 +325,7 @@ uint32_t encode_SDT(instruction_t *instr) {
 			} else {
 				// Unsigned logic
 				encoding |= imm12 << 10;
-				encoding |= 0x1 << 24;
+				//encoding |= 0x1 << 24;
 			}
 			break;
 		}

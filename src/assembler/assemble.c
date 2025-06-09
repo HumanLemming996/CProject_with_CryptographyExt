@@ -58,10 +58,12 @@ void secondPass(FILE *output_file) {
 
 int main(int argc, char **argv) {
   FILE *input_file = fopen(argv[1], "r");
+  //FILE *input_file = fopen("C:/Users/kushm/Documents/Uni/PPTs/C Project/armv8_testsuite/test/test_cases/generated/str/str15.s", "r");
   firstPass(input_file);
 
 
   FILE *output_file = fopen(argv[2], "wb");
+  //FILE *output_file = fopen("C:/Users/kushm/Documents/Uni/PPTs/stuff.bin", "wb");
   secondPass(output_file);
   fclose(input_file);
   fclose(output_file);

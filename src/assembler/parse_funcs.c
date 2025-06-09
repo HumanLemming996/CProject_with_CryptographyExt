@@ -40,11 +40,12 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
         operand->value.imm = parseImmediate(operand_str + 1);
     } else if (operand_str[0] == '[') { //Memory op
         operand->type = MEMORY;
+        char *exclam = strchr(operand_str, '!');
         char *end_bracket = strchr(operand_str, ']');
         *end_bracket = '\0';
         char *content = operand_str + 1;
         char *comma = strchr(content, ',');
-        char *exclam = strchr(content, '!');
+
         operand->value.memory.isPre = (exclam != NULL);
         if (comma) {
             *comma = '\0';
@@ -156,8 +157,28 @@ void parseInstruction(char *line, instruction_t *instr) {
     }
     char *operand = strtok(NULL, ",");
     while (operand != NULL) {
-        parseOperand(operand, &instr->operands[instr->operand_count]);
-        instr->operand_count++;
-        operand = strtok(NULL, ",");
+        removeWhitespace(operand);
+        if (operand[0] == '[') {
+            char *op2_str = strtok(NULL, ",");
+            if (strchr(op2_str, ']') != NULL) {
+                strcat(operand, ",");
+                strcat(operand, op2_str);
+                parseOperand(operand, &instr->operands[instr->operand_count]);
+                instr->operand_count++;
+                operand = strtok(NULL, ",");
+            } else {
+                strcat(operand, "]");
+                parseOperand(operand, &instr->operands[instr->operand_count]);
+                instr->operand_count++;
+                parseOperand(op2_str, &instr->operands[instr->operand_count]);
+                instr->operand_count++;
+                operand = strtok(NULL, ",");
+            }
+        } else {
+            parseOperand(operand, &instr->operands[instr->operand_count]);
+            instr->operand_count++;
+            operand = strtok(NULL, ",");
+        }
+
     }
 }
