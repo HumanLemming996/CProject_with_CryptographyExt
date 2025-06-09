@@ -329,7 +329,7 @@ uint32_t encode_SDT(instruction_t *instr) {
 			} else {
 				// Unsigned logic
 				encoding |= imm12 << 10;
-				//encoding |= 0x1 << 24;
+				encoding |= 0x1 << 24;
 			}
 			break;
 		}
