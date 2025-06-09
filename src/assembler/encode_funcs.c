@@ -126,16 +126,20 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 fprintf(stderr, "Unknown DP Instruction");
                 exit(EXIT_FAILURE);
             }
-
-            if (instr->operands[instr->operand_count - 1].value.shift.amount == 0) {
-                sh = 0;
-                imm = instr->operands[instr->operand_count - 2].value.imm;
-            } else if (instr->operands[instr->operand_count - 1].value.shift.amount == 12) {
-                sh = 1;
-                imm = instr->operands[instr->operand_count - 2].value.imm;
+            if (instr->operands[instr->operand_count -1].type == SHIFT) {
+                if (instr->operands[instr->operand_count - 1].value.shift.amount == 0) {
+                    sh = 0;
+                    imm = instr->operands[instr->operand_count - 2].value.imm;
+                } else if (instr->operands[instr->operand_count - 1].value.shift.amount == 12) {
+                    sh = 1;
+                    imm = instr->operands[instr->operand_count - 2].value.imm;
+                } else {
+                    // fprintf(stderr, "immediate shift can only be 0 or 12");
+                    // exit(EXIT_FAILURE);
+                    sh = 0;
+                    imm = instr->operands[instr->operand_count - 1].value.imm;
+                }
             } else {
-                // fprintf(stderr, "immediate shift can only be 0 or 12");
-                // exit(EXIT_FAILURE);
                 sh = 0;
                 imm = instr->operands[instr->operand_count - 1].value.imm;
             }
