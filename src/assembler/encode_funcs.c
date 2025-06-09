@@ -134,8 +134,10 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 sh = 1;
                 imm = instr->operands[instr->operand_count - 2].value.imm;
             } else {
-                fprintf(stderr, "immediate shift can only be 0 or 12");
-                exit(EXIT_FAILURE);
+                // fprintf(stderr, "immediate shift can only be 0 or 12");
+                // exit(EXIT_FAILURE);
+                sh = 0;
+                imm = instr->operands[instr->operand_count - 1].value.imm;
             }
 
             encoding |= rd;
@@ -242,10 +244,10 @@ uint32_t encode_SDT(instruction_t *instr) {
     operand_t *ops = instr->operands;
     operand_t op1 = ops[0];
     operand_t op2 = ops[1];
-    uint8_t sf = op1.value.reg_info.sf;
-    uint8_t rt = op1.value.reg_info.reg_num;
+    uint8_t sf = instr->operands[0].value.reg_info.sf;
+    uint8_t rt = instr->operands[0].value.reg_info.reg_num;
 	uint8_t L = (strcmp(instr->mnemonic, "ldr") == 0) ? 1 : 0;
-	uint8_t isLdLit = (op2.type == LABEL || op2.type == IMMEDIATE) ? 1 : 0;
+	uint8_t isLdLit = (instr->operands[1].type == LABEL || instr->operands[1].type == IMMEDIATE) ? 1 : 0;
 	encoding |= rt;
 	encoding |= ((uint32_t) sf) << 30; // add sf
 	if (instr->operand_count <= 1 || instr->operand_count > 3) {
@@ -256,53 +258,67 @@ uint32_t encode_SDT(instruction_t *instr) {
 	if (isLdLit) {
 		// Logic for Load Literal
 		int64_t offset;
-		if (op2.type == IMMEDIATE) {
+		if (instr->operands[1].type == IMMEDIATE) {
 			// Load literal with #N
-			offset = (int64_t)op2.value.imm - (int64_t)instr->address;
+			offset = (int64_t)instr->operands[1].value.imm - (int64_t)instr->address;
 		} else {
 			// Load literal with label
-			char *labelName = op2.value.label;
+			char *labelName = instr->operands[1].value.label;
 			uint32_t address = getLabelAddress(labelName);
 			offset = (int64_t)address - (int64_t)instr->address;
 		}
 		uint32_t simm19 = (offset >> 2) & FIRST_19_BITS;
 		encoding |= simm19 << 5; // add simm19
-		encoding |= 0x18 << 19; // add bit pattern for load lit
+		encoding |= 0x18 << 24; // add bit pattern for load lit
 		return encoding;
 	}
+
 	// 32nd bit must be 1
 	encoding |= 0x80000000;
 	// all have bits 11100 after sf
 	encoding |= 0x1c << 25;
-	uint8_t xn = op2.value.memory.reg1;
+	uint8_t xn = instr->operands[1].value.memory.reg1;
 	encoding |= ((uint32_t) xn) << 5;
 	encoding |= ((uint32_t) L) << 22;
-	switch (op2.value.memory.type) {
+    int U = 0;
+
+	switch (instr->operands[1].value.memory.type) {
 		case ONE_REGISTER: {
 			// Logic for Post indexed
 			operand_t op3 = ops[2];
-			int64_t simm = op3.value.imm;
+		    int64_t simm;
+		    if (instr->operand_count == 2 && !instr->operands[1].value.memory.isPre) {
+		        encoding |= 0x1 << 24;
+		        U = 1;
+		    }
+		    if (instr->operand_count >= 3) {
+		        simm = instr->operands[2].value.imm;
+		    } else {
+		        simm = 0;
+		    }
 			uint32_t simm9 = ((uint64_t) simm) & 0x1ff;
-			encoding |= 0x1 << 10;
+		    if (!U) {
+			    encoding |= 0x1 << 10;
+		    }
 			encoding |= simm9 << 12;
 			break;
 		}
 		case TWO_REGISTER: {
 			// Reg offset
-			uint8_t xm = op2.value.memory.reg2;
+			uint8_t xm = instr->operands[1].value.memory.reg2;
 			encoding |= 0x1a << 10;
 			encoding |= ((uint32_t) xm) << 16;
 			encoding |= 0x1 << 21;
 			break;
 		}
 		case REG_IMM: {
-			// Unsigned and Preindexed
-			int64_t simm = op2.value.memory.offset;
+			// Unsigned and Pre-indexed
+			int64_t simm = instr->operands[1].value.memory.offset;
 			int8_t shift = sf ? 3 : 2;
-			uint64_t imm = ((uint64_t) simm) >> shift; // imm12
+			uint64_t imm = ((uint64_t) simm) >> shift;
 			uint64_t imm12 = imm & 0xfff;
 			uint32_t simm9 = ((uint64_t) simm) & 0x1ff;
-			if (op2.value.memory.isPre) {
+			if (instr->operands[1].value.memory.isPre) {
 				// pre index logic
 				encoding |= 0x3 << 10;
 				encoding |= simm9 << 12;
@@ -324,11 +340,11 @@ uint32_t encode_Branch(instruction_t *instr) {
         //encode simm26
         if (instr->operand_count >= 1 && instr->operands[0].type == IMMEDIATE) {
             uint32_t offset = instr->operands[0].value.imm / 4;
-            encoding |= (offset & 0x03ffffff);
+            encoding |= (offset & FIRST_26_BITS);
         } else if (instr->operand_count >= 1 && instr->operands[0].type == LABEL) {
             label_t label = labels[findLabel(instr->operands[0].value.label)];
-            uint32_t offset = label.address - instr->address;
-            encoding |= (offset & 0x03ffffff);
+            int32_t offset = ((int32_t) label.address - (int32_t) instr->address) / 4;
+            encoding |= (offset & FIRST_26_BITS);
         } else {
             fprintf(stderr, "Expected literal value for 'b' instruction");
         }
@@ -364,11 +380,11 @@ uint32_t encode_Branch(instruction_t *instr) {
         //encode simm19
         if (instr->operand_count >= 1 && instr->operands[0].type == IMMEDIATE) {
             uint32_t offset = instr->operands[0].value.imm / 4;
-            encoding |= (offset & 0x0007ffff) << 5;
+            encoding |= (offset & FIRST_19_BITS) << 5;
         } else if (instr->operand_count >= 1 && instr->operands[0].type == LABEL) {
             label_t label = labels[findLabel(instr->operands[0].value.label)];
-            uint32_t offset = label.address - instr->address;
-            encoding |= (offset & 0x0007ffff) << 5;
+            int32_t offset = ((int32_t) label.address - (int32_t) instr->address) / 4;
+            encoding |= (offset & FIRST_19_BITS) << 5;
         } else {
             fprintf(stderr, "Expected literal value for 'b.' instruction");
         }
@@ -465,11 +481,16 @@ uint32_t encode_WM(instruction_t *instr) {
         } else {
             fprintf(stderr, "Shift amount too large for move instruction");
         }
-    } else {
-        fprintf(stderr, "Shift operand missing for move instruction");
     }
+    // else {
+    //     fprintf(stderr, "Shift operand missing for move instruction");
+    // }
 
     return encoding;
+}
+
+uint32_t encode_Directive(instruction_t *instr) {
+    return instr->operands[0].value.imm;
 }
 
 uint32_t encode(instruction_t *instr) {
@@ -486,17 +507,13 @@ uint32_t encode(instruction_t *instr) {
             return encode_Mul(instr);
         case WIDE_MOVE:
             return encode_WM(instr);
-        // case SHIFT_LSL:
-        //     // ENCODE
-        // case SHIFT_LSR:
-        //     // ENCODE
-        // case SHIFT_ASR:
-        //     // ENCODE
-        // case SHIFT_ROR:
-        //     // ENCODE
-
-
+        case DIRECTIVE:
+            return instr->operands[0].value.imm;
         default:
             return 0x00000000;
+
+        uint32_t (*encodeFuncs[7]) (instruction_t*) = {encode_DPArith, encode_DPLogical, encode_WM, encode_Mul,
+                                                        encode_Branch, encode_SDT, encode_Directive};
+        return encodeFuncs[instr->type](instr);
     }
 }

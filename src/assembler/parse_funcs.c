@@ -1,4 +1,8 @@
 #include "parse_funcs.h"
+
+#include <ctype.h>
+#include <definitions.h>
+
 #include "definitions.h"
 #include "utility_funcs.h"
 #include <stdlib.h>
@@ -6,10 +10,18 @@
 #include <stdint.h>
 #include <string.h>
 
+int64_t parseImmediate(char *str) {
+    if (strncmp(str, "0x", 2) == 0) {
+        return strtoll(str, NULL, 16);
+    } else {
+        return  strtoll(str, NULL, 10);
+    }
+}
+
 void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
     removeWhitespace(operand_str);
 
-    if (operand_str[0] == 'x' || operand_str[0] == 'w' || operand_str[0] == 'r') { // Register op
+    if ((operand_str[0] == 'x' || operand_str[0] == 'w') && isdigit(operand_str[1])) { // Register op
         operand->type = REGISTER;
         // Assume sf as 1 initially, if w reg then set to 0
         operand->value.reg_info.sf = 1;
@@ -25,18 +37,15 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
 
     } else if (operand_str[0] == '#') { // Immediate op
         operand->type = IMMEDIATE;
-        if (strncmp(operand_str + 1, "0x", 2) == 0) {
-            operand->value.imm = strtoll(operand_str+1, NULL, 16);
-        } else {
-            operand->value.imm = strtoll(operand_str + 1, NULL, 10);
-        }
+        operand->value.imm = parseImmediate(operand_str + 1);
     } else if (operand_str[0] == '[') { //Memory op
         operand->type = MEMORY;
+        char *exclam = strchr(operand_str, '!');
         char *end_bracket = strchr(operand_str, ']');
         *end_bracket = '\0';
         char *content = operand_str + 1;
         char *comma = strchr(content, ',');
-        char *exclam = strchr(content, '!');
+
         operand->value.memory.isPre = (exclam != NULL);
         if (comma) {
             *comma = '\0';
@@ -51,11 +60,7 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
             removeWhitespace(arg2_str);
             // Handles case where 2nd arg is offset
             if (arg2_str[0] == '#') {
-                if (strncmp(arg2_str + 1, "0x", 2) == 0) {
-                    operand->value.memory.offset = strtoll(arg2_str + 1, NULL, 16);
-                } else {
-                    operand->value.memory.offset = strtoll(arg2_str + 1, NULL, 10);
-                }
+                operand->value.memory.offset = parseImmediate(arg2_str + 1);
                 operand->value.memory.type = REG_IMM;
             } else {  // Handles case where 2nd arg is known to be reg
                 int reg2_num = strtol(arg2_str + 1, NULL, 10);
@@ -68,7 +73,7 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
             }
         } else {
             removeWhitespace(content);
-            int reg_num = strtol(content, NULL, 10);
+            int reg_num = strtol(content+1, NULL, 10);
             if (reg_num < 0 || reg_num > 30) {
                 fprintf(stderr, "Invalid memory register");
             }
@@ -142,10 +147,41 @@ void parseInstruction(char *line, instruction_t *instr) {
     instr->operand_count = 0;
 
 
+
+    if (instr->type == DIRECTIVE) {
+        char *value_str = strtok(NULL, " ");
+        operand_t operand;
+        operand.type = IMMEDIATE;
+        operand.value.imm = parseImmediate(value_str);
+        instr->operands[0] = operand;
+    }
     char *operand = strtok(NULL, ",");
     while (operand != NULL) {
-        parseOperand(operand, &instr->operands[instr->operand_count]);
-        instr->operand_count++;
-        operand = strtok(NULL, ",");
+        removeWhitespace(operand);
+        if (operand[0] == '[') {
+            char *op2_str = strtok(NULL, ",");
+            if (op2_str != NULL && strchr(op2_str, ']') != NULL) {
+                char combined[128];
+                strcat(combined, operand);
+                strcat(combined, ",");
+                strcat(combined, op2_str);
+                parseOperand(combined, &instr->operands[instr->operand_count]);
+                instr->operand_count++;
+                operand = strtok(NULL, ",");
+            } else {
+                parseOperand(operand, &instr->operands[instr->operand_count]);
+                instr->operand_count++;
+                if (op2_str != NULL) {
+                    parseOperand(op2_str, &instr->operands[instr->operand_count]);
+                    instr->operand_count++;
+                }
+                operand = strtok(NULL, ",");
+            }
+        } else {
+            parseOperand(operand, &instr->operands[instr->operand_count]);
+            instr->operand_count++;
+            operand = strtok(NULL, ",");
+        }
+
     }
 }

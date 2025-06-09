@@ -14,6 +14,7 @@
 // FIRST_BITS
 #define FIRST_5_BITS 0x1F
 #define FIRST_19_BITS 0x7FFFF
+#define FIRST_26_BITS 0x03FFFFFF
 
 typedef enum {
     DATA_PROCESSING,
@@ -23,6 +24,7 @@ typedef enum {
     MULTIPLY,
     BRANCH,
     SDT,
+    DIRECTIVE,
   } instr_type_t;
 
 typedef enum {

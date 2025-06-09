@@ -7,11 +7,11 @@
 void removeWhitespace(char *str) {
     int start = 0;
     int end = strlen(str) - 1;
-    while (str[start] == ' ' || str[start] == '\n') {
+    while (str[start] == ' ' || str[start] == '\n' || str[start] == '\r') {
         start++;
     }
 
-    while (end >= start && (str[end] == ' ' || str[end] == '\n')) {
+    while (end >= start && (str[end] == ' ' || str[end] == '\n' || str[end] == '\r')) {
         end--;
     }
 
@@ -63,6 +63,10 @@ instr_type_t decodeGroup(char *mnemonic) {
     //SDT
     if (strcmp(mnemonic, "ldr") == 0 || strcmp(mnemonic, "str") == 0) {
         return SDT;
+    }
+    //DIRECTIVE
+    if (strcmp(mnemonic, ".int") == 0) {
+        return DIRECTIVE;
     }
 }
 
