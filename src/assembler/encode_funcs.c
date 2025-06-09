@@ -134,8 +134,10 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 sh = 1;
                 imm = instr->operands[instr->operand_count - 2].value.imm;
             } else {
-                fprintf(stderr, "immediate shift can only be 0 or 12");
-                exit(EXIT_FAILURE);
+                // fprintf(stderr, "immediate shift can only be 0 or 12");
+                // exit(EXIT_FAILURE);
+                sh = 0;
+                imm = instr->operands[instr->operand_count - 1].value.imm;
             }
 
             encoding |= rd;
@@ -465,9 +467,10 @@ uint32_t encode_WM(instruction_t *instr) {
         } else {
             fprintf(stderr, "Shift amount too large for move instruction");
         }
-    } else {
-        fprintf(stderr, "Shift operand missing for move instruction");
     }
+    // else {
+    //     fprintf(stderr, "Shift operand missing for move instruction");
+    // }
 
     return encoding;
 }

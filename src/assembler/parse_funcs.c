@@ -71,7 +71,7 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
             }
         } else {
             removeWhitespace(content);
-            int reg_num = strtol(content, NULL, 10);
+            int reg_num = strtol(content+1, NULL, 10);
             if (reg_num < 0 || reg_num > 30) {
                 fprintf(stderr, "Invalid memory register");
             }
