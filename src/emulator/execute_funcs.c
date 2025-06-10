@@ -6,15 +6,15 @@
 #include "utility_funcs.h"
 
 void executeBranch(state_t *state) {
-  if (state->decode_info->is_Reg) {
-    uint64_t newPC = state->registers[state->decode_info->xn];
+  if (state->Branch.is_Reg) {
+    uint64_t newPC = state->registers[state->Branch.xn];
     state->registers[PC] = newPC;
-  } else if (state->decode_info->is_Cond) {
+  } else if (state->Branch.is_Cond) {
     if (checkCond(state)) {
-      state->registers[PC] += state->decode_info->offset - 4;
+      state->registers[PC] += state->Branch.offset - 4;
     }
   } else {
-    state->registers[PC] += state->decode_info->offset - 4;
+    state->registers[PC] += state->Branch.offset - 4;
   }
 }
 
@@ -37,9 +37,14 @@ void setCondFlagsDPI(state_t *state, uint64_t res,  uint64_t op2, uint64_t carry
     sop2    = op2;
     sres    = res;
   }
-
+  uint8_t opc;
+  if (state->instr_type == DPI_IMM) {
+    uint8_t opc = state->DPImm.opc;
+  } else {
+    uint8_t opc = state->DPReg.opc;
+  }
   // now to check for signed overflow/underflow for Vflag
-  if (state->decode_info->opc == ADDS) {
+  if (opc == ADDS) {
     if ((srn_val > 0 && sop2 > 0 && sres < 0) ||
       (srn_val < 0 && sop2 < 0 && sres > 0)) {
       temp_pstate |= V;
@@ -56,7 +61,7 @@ void setCondFlagsDPI(state_t *state, uint64_t res,  uint64_t op2, uint64_t carry
 }
 
 void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
-  const decoded_t *dec_inf = state->decode_info;
+  const DPImm_inf *dec_inf = &state->DPImm;
   const uint64_t rn_value = state->registers[dec_inf->rn];
   uint64_t operand_2 = dec_inf->operand;
   uint64_t res = 0;
@@ -121,7 +126,7 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
 }
 
 void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
-  const decoded_t *dec_inf = state->decode_info;
+  const DPImm_inf *dec_inf = &state->DPImm;
   uint64_t operand = ((uint64_t) dec_inf->operand) << (dec_inf->hw * 16);
   uint64_t res = 0;
 
@@ -156,7 +161,7 @@ void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
 
 
 void executeDPIImm(state_t *state) {
-  const decoded_t *dec_inf = state->decode_info;
+  const DPImm_inf *dec_inf = &state->DPImm;
   const uint64_t mask = dec_inf->sf? ALL_64_BITS : FIRST_32_BITS;
   const int r_width = dec_inf->sf? 64 : 32;
   if (dec_inf->is_Arith) {
@@ -169,7 +174,7 @@ void executeDPIImm(state_t *state) {
 }
 
 void executeDPIReg(state_t *state) {
-  decoded_t *info = state->decode_info;
+  DPReg_inf *info = &state->DPReg;
   uint64_t rn_val = state->registers[info->rn];
   uint64_t rm_val = state->registers[info->rm];
   uint64_t op2 = rm_val;
@@ -323,7 +328,7 @@ void executeDPIReg(state_t *state) {
 
 void execSDT(state_t *state) {
   uint32_t instr = state->instruction;
-  decoded_t *dec_inf = state->decode_info;
+  SDT_inf *dec_inf = &state->SDT;
   uint64_t *regs = state->registers;
   uint8_t *mem = state->memory;
   uint64_t address = addMode(state);

@@ -74,56 +74,9 @@ typedef enum {
 //     } instr;
 // } decoded_t;
 
-typedef struct {
-    uint8_t rd;
-    uint8_t rn;
-    uint8_t rm;
-    uint8_t ra;
-    uint8_t rt;
-    uint8_t xn;
 
-    uint8_t opi;
-    uint8_t opc;
-    uint8_t opr;
-    uint8_t M;
-    uint8_t L;
-    uint8_t U;
-    uint8_t cond;
+// My idea TODO
 
-    uint8_t sf;
-    uint8_t sh;
-
-    uint8_t hw;
-    int64_t offset;
-    // 14 bytes
-    // for sh, apply fist during decode and then save shifted value in operand
-    int is_Arith;
-    int is_WMove;
-    int is_BL;
-    int is_Mul;
-    int is_Cond;
-    int is_Reg;
-    // 16 bytes
-
-    uint32_t operand;
-} decoded_t;
-
-typedef struct {
-    uint64_t *registers;
-    uint8_t *memory;
-    decoded_t *decode_info;
-
-    uint32_t instruction;
-    instr_t instr_type;
-
-
-    int fetched;
-    int decoded;
-    int terminated;
-} state_t;
-
-// My idea ///////////////////////////////////
-/*
 typedef struct {
     uint8_t rt, xn, L, U, sf;
     uint32_t operand;
@@ -139,24 +92,26 @@ typedef struct {
     uint8_t rd, rn, rm, ra, opc, M, sf;
     int is_Arith, is_Mul, is_BL;
     uint32_t operand;
+    uint8_t opr;
 } DPReg_inf;
 
 typedef struct {
     uint8_t xn, cond;
     uint32_t operand;
+    int is_Cond;
+    int is_Reg;
+    int64_t offset;
 } Branch_inf;
-
-typedef union {
-	SDT_inf SDT;
-	DPImm_inf DPImm;
-	DPReg_inf DPReg;
-	Branch_inf Branch;
-} decoded_t;
 
 typedef struct {
     uint64_t *registers;
     uint8_t *memory;
-    decoded_t *decode_info;
+    union {
+        SDT_inf SDT;
+        DPImm_inf DPImm;
+        DPReg_inf DPReg;
+        Branch_inf Branch;
+    };
     uint32_t instruction;
 	// acts as tag
     instr_t instr_type;
@@ -165,7 +120,7 @@ typedef struct {
     int decoded;
     int terminated;
 } state_t;
-*/
+//////////////////////// TODO
 typedef enum {
     ADD,
     ADDS,
