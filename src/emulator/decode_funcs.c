@@ -3,6 +3,25 @@
 #include <stdio.h>
 #include "definitions.h"
 
+void decodeGroup(state_t *state) {
+  uint32_t instruction = state->instruction;
+
+  // check if instruction is halt
+  if (instruction == HALT_INSTR) {
+    state->terminated = 1;
+    state->instr_type = HALT;
+    state->registers[PC] -= 4;
+  } else if (((instruction >> 26) & 0x7) == 0x5) {
+    state->instr_type = BRANCH;
+  } else if (((instruction >> 25) & 0x5) == 0x4) {
+    state->instr_type = SDT;
+  } else if (((instruction >> 25) & 0x7) == 0x5) {
+    state->instr_type = DPI_REG;
+  } else if (((instruction >> 26) & 0x7) == 0x4) {
+    state->instr_type = DPI_IMM;
+  }
+}
+
 void decodeBranch(state_t *state) {
   uint32_t instruction = state->instruction;
   switch ((instruction & 0xE0000000) >> 29) {
@@ -62,33 +81,6 @@ void decodeDPIReg(state_t *state) {
     // int x = (info->operand >> 5) & 0x1;
   } else {
     fprintf(stderr, "Undefined DPI Instruction\n");
-  }
-
-  // uint8_t shift = (instruction >> 22) & 0x3;
-  // uint8_t N_bit = (instruction >> 21) & 0x1;
-
-  // Can add more fields to support
-  // the shift type at decode rather than at execute
-  //info->shift_type = shift;
-  //info->N = N;
-}
-
-void decodeGroup(state_t *state) {
-  uint32_t instruction = state->instruction;
-
-  // check if instruction is halt
-  if (instruction == HALT_INSTR) {
-    state->terminated = 1;
-    state->instr_type = HALT;
-    state->registers[PC] -= 4;
-  } else if (((instruction >> 26) & 0x7) == 0x5) {
-    state->instr_type = BRANCH;
-  } else if (((instruction >> 25) & 0x5) == 0x4) {
-    state->instr_type = SDT;
-  } else if (((instruction >> 25) & 0x7) == 0x5) {
-    state->instr_type = DPI_REG;
-  } else if (((instruction >> 26) & 0x7) == 0x4) {
-    state->instr_type = DPI_IMM;
   }
 }
 

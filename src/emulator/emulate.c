@@ -25,7 +25,6 @@ void fetch(state_t *state) {
   state->fetched = 1;
 }
 
-
 void decode(state_t *state) {
   decodeGroup(state);
   void (*decodeFuncs[4]) (state_t*) = {decodeBranch, decodeSDT, decodeDPIReg, decodeDPIImm};
@@ -34,7 +33,6 @@ void decode(state_t *state) {
     state->decoded = 1;
   }
 }
-
 
 void execute(state_t *state) {
   void (*executeFuncs[4]) (state_t*) = {executeBranch, execSDT, executeDPIReg, executeDPIImm};

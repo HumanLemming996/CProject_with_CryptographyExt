@@ -52,7 +52,6 @@ void setCondFlagsDPI(state_t *state, uint64_t res,  uint64_t op2, uint64_t carry
   }
 
   state->registers[PSTATE] = temp_pstate;
-
 }
 
 void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
@@ -178,11 +177,6 @@ void executeDPIReg(state_t *state) {
   int set_pflags = 0;
   int bit32 = info->sf == 0;
 
-  // if (bit32) {
-  //   rn_val &= FIRST_32_BITS;
-  //   rm_val &= FIRST_32_BITS;
-  // }
-
   const uint8_t width = (bit32) ? 32 : 64;
 
   uint8_t shift_type = (info->opr >> 1) & 0x3;
@@ -224,10 +218,6 @@ void executeDPIReg(state_t *state) {
     default:
       fprintf(stderr, "Undefined DPI Instruction");
   }
-
-  // if (bit32) {
-  //   op2 &= FIRST_32_BITS;
-  // }
 
   if (info->is_Arith) {
     switch (info->opc) {
@@ -275,10 +265,6 @@ void executeDPIReg(state_t *state) {
     }
   } else if (info->is_Mul) {
     uint64_t ra_val = state->registers[info->ra];
-
-    // if (bit32) {
-    //   ra_val &= FIRST_32_BITS;
-    // }
 
     uint8_t x_bit = (info->operand >> 5) & 0x1;
     switch (x_bit) {

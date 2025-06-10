@@ -95,15 +95,13 @@ typedef struct {
 
     uint8_t hw;
     int64_t offset;
-    // 14 bytes
-    // for sh, apply fist during decode and then save shifted value in operand
+
     int is_Arith;
     int is_WMove;
     int is_BL;
     int is_Mul;
     int is_Cond;
     int is_Reg;
-    // 16 bytes
 
     uint32_t operand;
 } decoded_t;
