@@ -39,9 +39,9 @@ void setCondFlagsDPI(state_t *state, uint64_t res,  uint64_t op2, uint64_t carry
   }
   uint8_t opc;
   if (state->instr_type == DPI_IMM) {
-    uint8_t opc = state->DPImm.opc;
+    opc = state->DPImm.opc;
   } else {
-    uint8_t opc = state->DPReg.opc;
+    opc = state->DPReg.opc;
   }
   // now to check for signed overflow/underflow for Vflag
   if (opc == ADDS) {
