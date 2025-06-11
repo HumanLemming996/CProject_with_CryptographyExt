@@ -58,10 +58,10 @@ int main(int argc, char **argv) {
 
   if (argc > 1) {
     char fileName[100];
-    snprintf(fileName, sizeof(fileName), "%s", argv[2]);
-    FILE *fptr = freopen(fileName, "w", stdout);
+    FILE *fptr = freopen(argv[2], "w", stdout);
     if (fptr == NULL) {
       fprintf(stderr, "Failed to open output file");
+      exit(EXIT_FAILURE);
     }
     printState(state);
     fclose(fptr);

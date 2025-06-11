@@ -54,18 +54,23 @@ int checkCond(state_t *state) {
 *  Value is the bin value to be extended. Bits is the number of bits the value is in.
 */
 int64_t signExtend(uint64_t value, int bits) {
-  if (bits >= 64 || bits <= 0) return (int64_t)value; // Value is already 64 bit or bits is not in range
-
-  uint64_t msb = value >> (bits-1);
-  uint64_t ones = ~(0ULL); // 64 bit number with all bits as one
-  uint64_t mask = ones << bits;
-  if (msb == 0) {
-    // if msb is 0, all top bits are already 0 so just return value after casting
-    return (int64_t)value;
-  } else {
-    // MSB is 1 so extend bits with 1. Since mask contain the top bits with 1, use OR with value and mask
-    return (int64_t)(value | mask);
-  }
+  // if (bits >= 64 || bits <= 0) return (int64_t)value; // Value is already 64 bit or bits is not in range
+  //
+  // uint64_t msb = value >> (bits-1);
+  // uint64_t ones = ~(0ULL); // 64 bit number with all bits as one
+  // uint64_t mask = ones << bits;
+  // if (msb == 0) {
+  //   // if msb is 0, all top bits are already 0 so just return value after casting
+  //   return (int64_t)value;
+  // } else {
+  //   // MSB is 1 so extend bits with 1. Since mask contain the top bits with 1, use OR with value and mask
+  //   return (int64_t)(value | mask);
+  // }
+  int shift_amt = 32-bits;
+  // Extracts the required bits from value and casts from unsigned to signed
+  int32_t cleared = (int32_t)(value << shift_amt) >> shift_amt;
+  int64_t extended = (int64_t) cleared;
+  return extended;
 }
 
 

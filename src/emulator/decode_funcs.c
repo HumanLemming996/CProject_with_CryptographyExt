@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "definitions.h"
+#include "utility_funcs.h"
 
 void decodeGroup(state_t *state) {
   uint32_t instruction = state->instruction;
@@ -11,13 +12,13 @@ void decodeGroup(state_t *state) {
     state->terminated = 1;
     state->instr_type = HALT;
     state->registers[PC] -= 4;
-  } else if (((instruction >> 26) & 0x7) == 0x5) {
+  } else if (((instruction >> 26) & FIRST_3_BITS) == 0x5) {
     state->instr_type = BRANCH;
   } else if (((instruction >> 25) & 0x5) == 0x4) {
     state->instr_type = SDT;
-  } else if (((instruction >> 25) & 0x7) == 0x5) {
+  } else if (((instruction >> 25) & FIRST_3_BITS) == 0x5) {
     state->instr_type = DPI_REG;
-  } else if (((instruction >> 26) & 0x7) == 0x4) {
+  } else if (((instruction >> 26) & FIRST_3_BITS) == 0x4) {
     state->instr_type = DPI_IMM;
   }
 }
@@ -26,21 +27,22 @@ void decodeBranch(state_t *state) {
   uint32_t instruction = state->instruction;
   switch ((instruction & 0xE0000000) >> 29) {
     case 6:
-      state->decode_info->xn = (instruction >> 5) & 0x1F;
+      state->decode_info->xn = (instruction >> 5) & FIRST_5_BITS;
       state->decode_info->is_Reg = 1;
       state->decode_info->is_Cond = 0;
       break;
     case 2: {
-      int32_t simm19 = (int32_t)(instruction << 8) >> 13;
+      // shift instruction by 5 before extending to remove condition in bits 0-4
+      int64_t simm19 = signExtend(instruction >> 5, 19);
       state->decode_info->offset = (int64_t)simm19 * 4;
-      state->decode_info->cond = instruction & 0xF;
+      state->decode_info->cond = instruction & FIRST_4_BITS;
       state->decode_info->is_Cond = 1;
       state->decode_info->is_Reg = 0;
       break;
     }
     case 0: {
-      int32_t simm26 = (int32_t)(instruction << 6) >> 6;
-      state->decode_info->offset = (int64_t)simm26 * 4;
+      int64_t simm26 = signExtend(instruction, 26);
+      state->decode_info->offset = simm26 * 4;
       state->decode_info->is_Cond = 0;
       state->decode_info->is_Reg = 0;
       break;
