@@ -27,21 +27,22 @@ void decodeBranch(state_t *state) {
   uint32_t instruction = state->instruction;
   switch ((instruction & 0xE0000000) >> 29) {
     case 6:
-      state->Branch.xn = (instruction >> 5) & 0x1F;
+      state->Branch.xn = (instruction >> 5) & FIRST_5_BITS;
       state->Branch.is_Reg = 1;
       state->Branch.is_Cond = 0;
       break;
     case 2: {
-      int32_t simm19 = (int32_t)(instruction << 8) >> 13;
-      state->Branch.offset = (int64_t)simm19 * 4;
-      state->Branch.cond = instruction & 0xF;
+      // Shift instruction by 5 before extending to remove condition in bits 0-4
+      int64_t simm19 = signExtend(instruction >> 5, 19);
+      state->Branch.offset = simm19 * 4;
+      state->Branch.cond = instruction & FIRST_4_BITS;
       state->Branch.is_Cond = 1;
       state->Branch.is_Reg = 0;
       break;
     }
     case 0: {
-      int32_t simm26 = (int32_t)(instruction << 6) >> 6;
-      state->Branch.offset = (int64_t)simm26 * 4;
+      int64_t simm26 = signExtend(instruction, 26);
+      state->Branch.offset = simm26 * 4;
       state->Branch.is_Cond = 0;
       state->Branch.is_Reg = 0;
       break;
@@ -79,7 +80,6 @@ void decodeDPIReg(state_t *state) {
   } else if ((info->M == 1) && (info->opr == 0x8)) {
     info->is_Mul = 1;
     info->ra = info->operand & 0x1F;
-    // int x = (info->operand >> 5) & 0x1;
   } else {
     fprintf(stderr, "Undefined DPI Instruction\n");
   }
