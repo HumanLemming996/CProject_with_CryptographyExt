@@ -6,7 +6,7 @@
 
 // Initialise n dimension 0-vector
 Vector *createEmptyVector(int dimension) {
-  Vector *new = malloc(Vector);
+  Vector *new = malloc(sizeof(Vector));
   assert(new != NULL);
   new->dim = dimension;
   new->data = calloc(new->dim, sizeof(int));
@@ -15,6 +15,11 @@ Vector *createEmptyVector(int dimension) {
 }
 
 void freeVector(Vector *vec) {
-  free(new->data);
-  free(new);
+  free(vec->data);
+  free(vec);
+}
+
+// Assumes that data is the same dimension
+void setVector(Vector *vect, int *data) {
+  vect->data = data;
 }
