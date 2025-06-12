@@ -18,9 +18,9 @@ main:
 
 
     ldr w3, #0x2ffffff
-        delay2:
-            subs w3, w3, #0x1
-            cmp w3, #0x0
-            b.ne delay2
+    delay2:
+        subs w3, w3, #0x1
+        cmp w3, #0x0
+        b.ne delay2
 
     b main
