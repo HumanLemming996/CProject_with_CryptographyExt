@@ -1,11 +1,8 @@
-//
-// Created by anish on 12/06/2025.
-//
 
 #include "vectors.h"
 
 // Initialise n dimension 0-vector
-Vector *createEmptyVector(int dimension) {
+Vector *makeEmptyVector(int dimension) {
   Vector *new = malloc(sizeof(Vector));
   assert(new != NULL);
   new->dim = dimension;
@@ -21,5 +18,52 @@ void freeVector(Vector *vec) {
 
 // Assumes that data is the same dimension
 void setVector(Vector *vect, int *data) {
-  vect->data = data;
+  for (int i = 0; i < vect->dim; i++) {
+    vect->data[i] = data[i];
+  }
+}
+
+// Pre-Cond: non-null vectors and same dim
+Vector *addVectors(Vector *v1, Vector *v2) {
+  Vector *v = makeEmptyVector(v1->dim);
+  for (int i = 0; i < v1->dim; i++) {
+    v->data[i] = v1->data[i] + v2->data[i];
+  }
+  return v;
+}
+
+int dotProduct(Vector *v1, Vector *v2) {
+  int result = 0;
+  for (int i=0; i < v1->dim; i++) {
+    result += v1->data[i] * v2->data[i];
+  }
+  return result;
+}
+
+void applyVect(Vector *v, void (*f)(int)) {
+  for (int i=0; i < v->dim; i++) {
+    f(v->data[i]);
+  }
+}
+
+Vector *transformCopy(Vector *v, int (*f)(int)) {
+  Vector *new = makeEmptyVector(v->dim);
+  for (int i=0; i < v->dim; i++) {
+    new->data[i] = f(v->data[i]);
+  }
+}
+
+Vector *scalarMult(int scalar, Vector *v) {
+  Vector *new = makeEmptyVector(v->dim);
+  for (int i=0; i < v->dim; i++) {
+    new->data[i] = v->data[i] * scalar;
+  }
+}
+
+void printVector(Vector *v) {
+  printf("[");
+  for (int i = 0; i < v->dim - 1; i++) {
+    printf("%d, ", v->data[i]);
+  }
+  printf("%d]", v->data[v->dim - 1]);
 }
