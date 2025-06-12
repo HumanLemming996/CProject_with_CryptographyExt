@@ -9,7 +9,7 @@ int checkCond(state_t *state) {
   int ZFlag = (PSTATE_Reg & Z) ? 1 : 0;
   int NFlag = (PSTATE_Reg & N) ? 1 : 0;
   int VFlag = (PSTATE_Reg & V) ? 1 : 0;
-  switch (state->decode_info->cond) {
+  switch (state->Branch.cond) {
     case 0x0:
       if (ZFlag) {
         return 1;
@@ -105,7 +105,7 @@ uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
 // Given a state which has decoded an SDT instr, address is returned, separating the addressing mode logic.
 uint64_t addMode(state_t *state) {
   uint32_t instr = state->instruction;
-  decoded_t *dec_inf = state->decode_info;
+  SDT_inf *dec_inf = &state->SDT;
   uint64_t *regs = state->registers;
   uint8_t isSDT = instr >> 31;
   uint64_t address;
@@ -144,9 +144,9 @@ state_t *newState() {
   state_t *state = malloc(sizeof(state_t));
   state->registers = calloc(NUM_REGISTERS, sizeof(uint64_t));
   state->memory = calloc(MEMORY_SIZE, sizeof(uint8_t));
-  state->decode_info = malloc(sizeof(decoded_t));
+  // state->decode_info = malloc(sizeof(decoded_t));
 
-  if (state == NULL || state->registers == NULL || state->memory == NULL|| state->decode_info == NULL) {
+  if (state == NULL || state->registers == NULL || state->memory == NULL/*|| state->decode_info == NULL*/) {
     fprintf(stderr, "memory could not be allocated.");
     exit(EXIT_FAILURE);
   }
@@ -165,6 +165,6 @@ state_t *newState() {
 void freeMem(state_t *state) {
   free(state->registers);
   free(state->memory);
-  free(state->decode_info);
+  // free(state->decode_info);
   free(state);
 }
