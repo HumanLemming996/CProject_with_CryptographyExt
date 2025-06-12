@@ -39,7 +39,7 @@ void loadBinary(state_t *state, char* fileName) {
 
   FILE *binary_file = fopen(fileName, "rb");
   if (binary_file == NULL) {
-    fprintf(stderr, "Error: File does not exist.\n");
+    fprintf(stderr, "Error: File does not exist\n");
     exit(EXIT_FAILURE);
   }
 

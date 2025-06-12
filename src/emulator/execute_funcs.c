@@ -105,7 +105,7 @@ void executeDPIImmArith(state_t *state, int r_width, const uint64_t mask) {
       break;
 
     default:
-      fprintf(stderr, "Unknown DPI Instruction");
+      fprintf(stderr, "Unknown Data Processing (Immediate) instruction\n");
       state->terminated = 1;
       break;
   }
@@ -146,7 +146,7 @@ void executeDPIImmWideMove(state_t *state, int r_width, const uint64_t mask) {
     }
 
     default:
-      fprintf(stderr, "Unknown DPI instruction");
+      fprintf(stderr, "Unknown Data Processing (Immediate) instruction\n");
       state->terminated = 1;
       break;
   }
@@ -168,7 +168,7 @@ void executeDPIImm(state_t *state) {
   } else if (dec_inf->is_WMove) {
     executeDPIImmWideMove(state, r_width, mask);
   } else {
-    fprintf(stderr, "Unknown DPI Instruction");
+    fprintf(stderr, "Unknown Data Processing (Immediate) instruction\n");
   }
 }
 
@@ -221,7 +221,7 @@ void executeDPIReg(state_t *state) {
       }
       break;
     default:
-      fprintf(stderr, "Undefined DPI Instruction");
+      fprintf(stderr, "Unknown Data Processing (Register) instruction\n");
   }
 
   if (info->is_Arith) {
@@ -251,7 +251,7 @@ void executeDPIReg(state_t *state) {
         }
         break;
       default:
-        fprintf(stderr, "Undefined DPI Instruction");
+        fprintf(stderr, "Unknown Data Processing (Register) instruction\n");
     }
   } else if (info->is_BL) {
     int N_bit = info->opr & 0x1;
@@ -266,7 +266,7 @@ void executeDPIReg(state_t *state) {
         set_pflags = 1;
         break;
       default:
-        fprintf(stderr, "Undefined DPI Instruction");
+        fprintf(stderr, "Unknown Data Processing (Register) instruction\n");
     }
   } else if (info->is_Mul) {
     uint64_t ra_val = state->registers[info->ra];
@@ -276,7 +276,7 @@ void executeDPIReg(state_t *state) {
       case 0: result = ra_val + (rn_val * rm_val); break;
       case 1: result = ra_val - (rn_val * rm_val); break;
       default:
-        fprintf(stderr, "Undefined DPI Instruction");
+        fprintf(stderr, "Unknown Data Processing (Register) instruction\n");
     }
   }
 

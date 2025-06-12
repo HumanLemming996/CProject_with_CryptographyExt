@@ -48,7 +48,7 @@ void decodeBranch(state_t *state) {
       break;
     }
     default:
-      fprintf(stderr, "Unknown branch instruction");
+      fprintf(stderr, "Unknown Branch instruction");
       state->terminated = 1;
       break;
   }
@@ -81,7 +81,7 @@ void decodeDPIReg(state_t *state) {
     info->is_Mul = 1;
     info->ra = info->operand & 0x1F;
   } else {
-    fprintf(stderr, "Undefined DPI Instruction\n");
+    fprintf(stderr, "Unknown Data Processing (Register) instruction\n");
   }
 }
 
@@ -94,7 +94,6 @@ void decodeSDT(state_t *state) {
   dec_inf->operand = (instr >> 10) & FIRST_12_BITS;
   dec_inf->xn = (instr >> 5) & FIRST_5_BITS;
   dec_inf->rt = instr & FIRST_5_BITS;
-  // Otherwise, nothing happens, go to next decode function
 }
 
 void decodeDPIImm(state_t *state) {
@@ -124,14 +123,14 @@ void decodeDPIImm(state_t *state) {
       const uint32_t hw = (instruction >> 21) & FIRST_2_BITS;
       // in 32 bit mode hw can only be 0 or 1
       if (!dec_inf->sf && hw > 1) {
-        fprintf(stderr, "Unknown DPI Instruction");
+        fprintf(stderr, "Unknown Data Processing (Immediate) instruction\n");
       }
       dec_inf->operand = operand;
       dec_inf->hw = hw;
       break;
 
     default:
-      fprintf(stderr, "Unknown DPI Instruction");
+      fprintf(stderr, "Unknown Data Processing (Immediate) instruction\n");
       state->terminated = 1;
       break;
   }

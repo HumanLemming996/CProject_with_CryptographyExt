@@ -68,7 +68,7 @@ int64_t signExtend(uint64_t value, int bits) {
 void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
   // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
   if (address + end > MEMORY_SIZE) {
-    fprintf(stderr, "Out of mem\n");
+    fprintf(stderr, "Out of memory\n");
     exit(EXIT_FAILURE);
   }
   // Put LSB in mem[address]
@@ -83,7 +83,7 @@ void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
 uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
   // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
   if (address + end > MEMORY_SIZE) {
-    fprintf(stderr, "Out of mem\n");
+    fprintf(stderr, "Out of memory\n");
     exit(EXIT_FAILURE);
   }
   uint64_t value = 0;
@@ -137,10 +137,9 @@ state_t *newState() {
   state_t *state = malloc(sizeof(state_t));
   state->registers = calloc(NUM_REGISTERS, sizeof(uint64_t));
   state->memory = calloc(MEMORY_SIZE, sizeof(uint8_t));
-  // state->decode_info = malloc(sizeof(decoded_t));
 
-  if (state == NULL || state->registers == NULL || state->memory == NULL/*|| state->decode_info == NULL*/) {
-    fprintf(stderr, "memory could not be allocated.");
+  if (state == NULL || state->registers == NULL || state->memory == NULL) {
+    fprintf(stderr, "Memory could not be allocated.");
     exit(EXIT_FAILURE);
   }
 

@@ -14,7 +14,7 @@ void incrementPC(state_t *state) {
 void fetch(state_t *state) {
   if (state->registers[PC] >= MEMORY_SIZE - 3) {
     state->terminated = 1;
-    fprintf(stderr, "PC address out of memory range");
+    fprintf(stderr, "PC address out of memory range\n");
     return;
   }
   uint32_t instruction = state->memory[state->registers[PC]] |
@@ -59,7 +59,7 @@ int main(int argc, char **argv) {
   if (argc > 1) {
     FILE *fptr = freopen(argv[2], "w", stdout);
     if (fptr == NULL) {
-      fprintf(stderr, "Failed to open output file");
+      fprintf(stderr, "Failed to open output file\n");
       exit(EXIT_FAILURE);
     }
     printState(state);
