@@ -4,6 +4,9 @@
 #include "definitions.h"
 #include "io_funcs.h"
 
+/*
+ * Outputs the current state of the emulator in the format outlined by the spec
+ */
 void printState(state_t *state) {
   printf("Registers:\n");
   for (int i = 0; i<31; i++) {
@@ -35,8 +38,10 @@ void printState(state_t *state) {
   }
 }
 
+/*
+ * Reads a binary file, of name fileName and stores all bytes in emulator memory
+ */
 void loadBinary(state_t *state, char* fileName) {
-
   FILE *binary_file = fopen(fileName, "rb");
   if (binary_file == NULL) {
     fprintf(stderr, "Error: File does not exist\n");

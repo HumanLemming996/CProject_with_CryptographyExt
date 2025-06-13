@@ -22,7 +22,10 @@ void decodeGroup(state_t *state) {
     state->instr_type = DPI_IMM;
   }
 }
-
+/*
+ * The following function analyses the instruction and extracts the relevant information
+ * for each type of instruction into a dedicated struct stored within a union in the state
+*/
 void decodeBranch(state_t *state) {
   uint32_t instruction = state->instruction;
   switch ((instruction & 0xE0000000) >> 29) {

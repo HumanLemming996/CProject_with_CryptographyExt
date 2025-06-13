@@ -4,6 +4,9 @@
 #include "definitions.h"
 #include "utility_funcs.h"
 
+/*
+ * Checks which flags are currently set and returns 1 if the provided condition is true
+ */
 int checkCond(state_t *state) {
   uint64_t PSTATE_Reg = state->registers[PSTATE];
   int ZFlag = (PSTATE_Reg & Z) ? 1 : 0;
@@ -50,9 +53,10 @@ int checkCond(state_t *state) {
   return 0;
 }
 
-/* Sign extend an nbit binary value to 64bits
-*  Value is the bin value to be extended. Bits is the number of bits the value is in.
-*/
+/*
+ * Sign extend an nbit binary value to 64bits
+ *  Value is the bin value to be extended. Bits is the number of bits the value is in.
+ */
 int64_t signExtend(uint64_t value, int bits) {
   int shift_amt = 32-bits;
   // Extracts the required bits from value and casts from unsigned to signed
@@ -62,9 +66,11 @@ int64_t signExtend(uint64_t value, int bits) {
 }
 
 
-// 2 Helper funcs to store and load depending on sf:
-// storeMem takes in memory pointer, the value from reg, an address and sf.
-// Then based on sf determine number of memory spaces for the value to be stored
+/*
+ * 2 Helper funcs to store and load depending on sf:
+ * storeMem takes in memory pointer, the value from reg, an address and sf.
+ * Then based on sf determine number of memory spaces for the value to be stored
+ */
 void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
   // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
   if (address + end > MEMORY_SIZE) {
@@ -78,8 +84,9 @@ void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
 }
 
 
-// loadReg takes in mem ptr, address and sf.
-// Traverse the adjacent mem spaces of the address and return a value which can be placed into the reg.
+/* loadReg takes in mem ptr, address and sf.
+ * Traverse the adjacent mem spaces of the address and return a value which can be placed into the reg.
+ */
 uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
   // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
   if (address + end > MEMORY_SIZE) {
@@ -95,7 +102,9 @@ uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
   return value;
 }
 
-// Given a state which has decoded an SDT instr, address is returned, separating the addressing mode logic.
+/*
+ * Given a state which has decoded an SDT instr, address is returned, separating the addressing mode logic.
+ */
 uint64_t addMode(state_t *state) {
   uint32_t instr = state->instruction;
   SDT_inf *dec_inf = &state->SDT;
