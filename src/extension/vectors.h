@@ -23,7 +23,11 @@ Vector *transformCopy(Vector *v, int (*f)(int));
 Vector *scalarMult(int scalar, Vector *v);
 void printVector(Vector *v);
 Vector *subVectors(Vector *v1, Vector *v2);
-Matrix *createMatrix(int row, int column)
+void vectorMod(Vector *v, int q)void vectorMod(Vector *v, int q);
 
+Matrix *createMatrix(int row, int column);
+void freeMatrix(Matrix *m);
+void matrixMod(Matrix *m, int q);
+void printMatrix(Matrix *m);
 
 #endif //VECTORS_H
