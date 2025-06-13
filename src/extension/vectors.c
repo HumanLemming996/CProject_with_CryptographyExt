@@ -40,9 +40,9 @@ int dotProduct(Vector *v1, Vector *v2) {
   return result;
 }
 
-void applyVect(Vector *v, void (*f)(int)) {
+void applyVect(Vector *v, void (*f)(int*)) {
   for (int i=0; i < v->dim; i++) {
-    f(v->data[i]);
+    f(&v->data[i]);
   }
 }
 
@@ -51,6 +51,7 @@ Vector *transformCopy(Vector *v, int (*f)(int)) {
   for (int i=0; i < v->dim; i++) {
     new->data[i] = f(v->data[i]);
   }
+  return new;
 }
 
 Vector *scalarMult(int scalar, Vector *v) {
@@ -58,6 +59,7 @@ Vector *scalarMult(int scalar, Vector *v) {
   for (int i=0; i < v->dim; i++) {
     new->data[i] = v->data[i] * scalar;
   }
+  return new;
 }
 
 void printVector(Vector *v) {
@@ -65,5 +67,30 @@ void printVector(Vector *v) {
   for (int i = 0; i < v->dim - 1; i++) {
     printf("%d, ", v->data[i]);
   }
-  printf("%d]", v->data[v->dim - 1]);
+  printf("%d]^T", v->data[v->dim - 1]);
+}
+
+Vector *subVectors(Vector *v1, Vector *v2) {
+  Vector *v = scalarMult(-1, v2);
+  Vector *res = addVectors(v1, v);
+  freeVector(v);
+  return res;
+}
+
+Matrix *createMatrix(int row, int column) {
+  Matrix *new = malloc(sizeof(Matrix));
+  new->nrows = row;
+  new->ncols = column;
+  new->columns = calloc(new->ncols, sizeof(Vector *));
+  for (int i = 0; i < column; i++) {
+    new->columns[i] = makeEmptyVector(row);
+  }
+  return new;
+}
+
+void freeMatrix(Matrix *m) {
+  for (int i = 0; i < m->ncols; i++) {
+    freeVector(m->columns[i]);
+  }
+  free(m);
 }
