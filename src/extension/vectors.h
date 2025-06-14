@@ -13,6 +13,8 @@ typedef struct {
   int ncols; // num of Vectors
 } Matrix;
 
+typedef Vector* Secret;
+
 // pure vector funcs
 Vector *makeEmptyVector(int dimension);
 void freeVector(Vector *vec);
@@ -36,5 +38,10 @@ void matrixMod(Matrix *m, int q);
 void printMatrix(Matrix *m);
 
 Vector *multMatVec(Matrix *m, Vector *v);
+
+Secret genSecret(int dim);
+Vector *genMask(int dim);
+Matrix *genPublicMatrix(int row, int column);
+Vector *genMask(int dim);
 
 #endif //VECTORS_H

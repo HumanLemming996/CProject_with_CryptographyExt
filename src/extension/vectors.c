@@ -1,5 +1,5 @@
 
-#include "vectors.h"
+#include "vector.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -93,7 +93,8 @@ Matrix *createMatrix(int row, int column) {
   new->ncols = column;
   new->columns = calloc(new->ncols, sizeof(Vector *));
   for (int i = 0; i < column; i++) {
-    new->columns[i] = makeEmptyVector(row);
+    Vector *col = makeEmptyVector(row);
+    new->columns[i] = col;
   }
   return new;
 }
@@ -156,3 +157,34 @@ Vector *genNoiseVector(int dim) {
   return res;
 }
 
+int q = 1013;
+
+// Generate secret vector s
+Secret genSecret(int dim) {
+  Secret s = genRandomVector(dim);
+  vectorMod(s, q);
+  return s;
+}
+
+
+
+Matrix *genPublicMatrix(int row, int column){
+  Matrix *new = malloc(sizeof(Matrix));
+  assert(new != NULL);
+  new->nrows = row;
+  new->ncols = column;
+  new->columns = calloc(new->ncols, sizeof(Vector *));
+  for (int i = 0; i < column; i++) {
+    Vector *col = genSecret(row);
+    new->columns[i] = col;
+  }
+  return new;
+}
+
+
+// Generates the x vector, to act as a binary mask - all values either 0 or 1
+Vector *genMask(int dim) {
+  Vector *mask = genRandomVector(dim);
+  vectorMod(mask,2);
+  return mask;
+}
