@@ -130,6 +130,21 @@ Vector *genRandomVector(int dim) {
   return new;
 }
 
+// Uses a randomly generated vector along w
+Matrix *makeCirculantMatrix(const Vector *seed, const Vector *offsets) {
+  const int n = seed->dim;
+  Matrix *circ = createMatrix( n, n );
+  for (int col = 0; col < n; col++) {
+    for (int row = 0; row < n; row++) {
+      const int base_offset = (row - col + n) % n;
+      const int random_offset = offsets->data[row];
+      const int final_offset = (base_offset + random_offset) % n;
+      circ->columns[col]->data[row] = seed->data[final_offset];
+     }
+  }
+  return circ;
+}
+
 Vector *multMatVec(Matrix *m, Vector *v) {
   assert(m->ncols == v->dim);
   Vector *new = makeEmptyVector(m->nrows);
