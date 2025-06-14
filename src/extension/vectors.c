@@ -1,5 +1,8 @@
 
 #include "vectors.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 // Initialise n dimension 0-vector
 Vector *makeEmptyVector(int dimension) {
@@ -146,7 +149,7 @@ Vector *genNoiseVector(int dim) {
   for (int i =0; i < dim; i++) {
     threeVect->data[i] = 3;
   }
-  Vector *res = subVectors(new, threeVect)
+  Vector *res = subVectors(new, threeVect);
   freeVector(new);
   freeVector(threeVect);
   return res;
