@@ -13,6 +13,7 @@ typedef struct {
   int ncols; // num of Vectors
 } Matrix;
 
+// pure vector funcs
 Vector *makeEmptyVector(int dimension);
 void freeVector(Vector *vec);
 void setVector(Vector *vect, int *data);
@@ -24,10 +25,15 @@ Vector *scalarMult(int scalar, Vector *v);
 void printVector(Vector *v);
 Vector *subVectors(Vector *v1, Vector *v2);
 void vectorMod(Vector *v, int q)void vectorMod(Vector *v, int q);
+Vector *genRandomVector(int dim);
+Vector *genNoiseVector(int dim)
 
+// pure matrix funcs
 Matrix *createMatrix(int row, int column);
 void freeMatrix(Matrix *m);
 void matrixMod(Matrix *m, int q);
 void printMatrix(Matrix *m);
+
+Vector *multMatVec(Matrix *m, Vector *v)
 
 #endif //VECTORS_H

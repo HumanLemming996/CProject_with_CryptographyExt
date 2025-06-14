@@ -26,7 +26,6 @@ void setVector(Vector *vect, int *data) {
 // Pre-Cond: non-null vectors and same dim
 Vector *addVectors(Vector *v1, Vector *v2) {
   Vector *v = makeEmptyVector(v1->dim);
-  assert(v != NULL);
   for (int i = 0; i < v1->dim; i++) {
     v->data[i] = v1->data[i] + v2->data[i];
   }
@@ -49,7 +48,6 @@ void applyVect(Vector *v, void (*f)(int*)) {
 
 Vector *transformCopy(Vector *v, int (*f)(int)) {
   Vector *new = makeEmptyVector(v->dim);
-  assert(new != NULL);
   for (int i=0; i < v->dim; i++) {
     new->data[i] = f(v->data[i]);
   }
@@ -58,7 +56,6 @@ Vector *transformCopy(Vector *v, int (*f)(int)) {
 
 Vector *scalarMult(int scalar, Vector *v) {
   Vector *new = makeEmptyVector(v->dim);
-  assert(new != NULL);
   for (int i=0; i < v->dim; i++) {
     new->data[i] = v->data[i] * scalar;
   }
@@ -82,7 +79,7 @@ Vector *subVectors(Vector *v1, Vector *v2) {
 
 void vectorMod(Vector *v, int q) {
   for (int i = 0; i < v->dim; i++) {
-    v->data[i] = v->data[i] % q;
+    v->data[i] = ((v->data[i] % q) + q) % q;
   }
 }
 
@@ -94,7 +91,6 @@ Matrix *createMatrix(int row, int column) {
   new->columns = calloc(new->ncols, sizeof(Vector *));
   for (int i = 0; i < column; i++) {
     new->columns[i] = makeEmptyVector(row);
-    assert(new->columns[i] != NULL);
   }
   return new;
 }
@@ -121,3 +117,38 @@ void printMatrix(Matrix *m) {
     printf("%d]\n", m->columns[m->ncols-1]->data[i]);
   }
 }
+
+// Makes the secret vector s with dim
+Vector *genRandomVector(int dim) {
+  Vector *new = makeEmptyVector(dim);
+  for (int i = 0; i < dim; i++) {
+    new->data[i] = rand(); // placeholder rand() call since not acc crypto secure
+  }
+  return new;
+}
+
+Vector *multMatVec(Matrix *m, Vector *v) {
+  assert(m->ncols == v->dim);
+  Vector *new = makeEmptyVector(m->nrows);
+  for (int i = 0; i < m->nrows; i++) {
+    for (int j = 0; j < v->dim; j++) {
+      new->data[i] += v->data[j] * m->columns[j]->data[i];
+    }
+  }
+  return new;
+}
+
+// Generates the error vector, e
+Vector *genNoiseVector(int dim) {
+  Vector *new = genRandomVector(dim);
+  vectorMod(new, 7); // Resultant ints are all between 0 and 6
+  Vector *threeVect = makeEmptyVector(dim);
+  for (int i =0; i < dim; i++) {
+    threeVect->data[i] = 3;
+  }
+  Vector *res = subVectors(new, threeVect)
+  freeVector(new);
+  freeVector(threeVect);
+  return res;
+}
+
