@@ -40,3 +40,6 @@ CMakeLists.txt
 /cmake-build-debug/
 .DS_Store
 *.img
+
+client
+server

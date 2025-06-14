@@ -14,12 +14,12 @@
 // 1 - create a socket using socket()
 // 2 - populate the fields in sockaddr_in to represent the server address
 // 3 - connect to the server by connect()
-// 4 - send and receive data by send()/recv()
+// 4 - send and receive data by read()/write()
 // 5 - to do: implement multithreading by pthreads to allow the client to
 //            simultaneously listen to server broadcasts and send messages
 
 int main() {
-  // first create an ipv4 tcp/ip socket
+  // first create an ipv4 tcp socket
   int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
   assert(socket_fd >= 0);
 
@@ -47,7 +47,7 @@ int main() {
     }
 
     // send to server
-    ssize_t sent = write(socket_fd, message, strlen(message));
+    ssize_t sent = write(socket_fd, message, MAX_MSG_LEN);
     assert(sent >= 0);
   }
 
