@@ -24,9 +24,10 @@ Vector *transformCopy(Vector *v, int (*f)(int));
 Vector *scalarMult(int scalar, Vector *v);
 void printVector(Vector *v);
 Vector *subVectors(Vector *v1, Vector *v2);
-void vectorMod(Vector *v, int q)void vectorMod(Vector *v, int q);
+void vectorMod(Vector *v, int q);
+void vectorMod(Vector *v, int q);
 Vector *genRandomVector(int dim);
-Vector *genNoiseVector(int dim)
+Vector *genNoiseVector(int dim);
 
 // pure matrix funcs
 Matrix *createMatrix(int row, int column);
@@ -34,6 +35,6 @@ void freeMatrix(Matrix *m);
 void matrixMod(Matrix *m, int q);
 void printMatrix(Matrix *m);
 
-Vector *multMatVec(Matrix *m, Vector *v)
+Vector *multMatVec(Matrix *m, Vector *v);
 
 #endif //VECTORS_H

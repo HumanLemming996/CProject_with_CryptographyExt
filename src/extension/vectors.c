@@ -102,12 +102,13 @@ void freeMatrix(Matrix *m) {
   for (int i = 0; i < m->ncols; i++) {
     freeVector(m->columns[i]);
   }
+  free(m->columns);
   free(m);
 }
 
 void matrixMod(Matrix *m, int q) {
-  for (int i = 0; m->ncols; i++) {
-    m->columns[i] = vectorMod(m->columns[i], q);
+  for (int i = 0; i < m->ncols; i++) {
+    vectorMod(m->columns[i], q);
   }
 }
 
