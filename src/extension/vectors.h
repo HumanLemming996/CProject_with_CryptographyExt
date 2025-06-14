@@ -8,7 +8,7 @@ typedef struct {
 } Vector; // Column Vector
 
 typedef struct {
-  Vector *columns; // 3rd row 2nd col - Matrix.columns[2]->data[3]
+  Vector **columns; // 3rd row 2nd col - Matrix.columns[2]->data[3]
   int nrows; // dim of each Vectors
   int ncols; // num of Vectors
 } Matrix;
