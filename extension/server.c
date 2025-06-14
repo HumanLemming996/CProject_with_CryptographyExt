@@ -52,6 +52,12 @@ int main() {
 
   while (1) {
     ssize_t received = read(client_socket_fd, message, MAX_MSG_LEN);
+
+    if (strncmp(message, "exit", 4) == 0) {
+      printf("client has disconnected");
+      break;
+    }
+
     printf("%s", message);
   }
 

@@ -42,13 +42,13 @@ int main() {
   while (1) {
     fgets(message, sizeof(message), stdin);
 
-    if (strcmp(message, "exit") == 0) {
-      break;
-    }
-
     // send to server
     ssize_t sent = write(socket_fd, message, MAX_MSG_LEN);
     assert(sent >= 0);
+
+    if (strncmp(message, "exit", 4) == 0) {
+      break;
+    }
   }
 
   // closing connection
