@@ -13,6 +13,12 @@ typedef struct {
   int ncols; // num of Vectors
 } Matrix;
 
+typedef struct {
+  Vector *u;
+  int *v_array;
+  int numBits;
+} CipherBatch;
+
 // pure vector funcs
 Vector *makeEmptyVector(int dimension);
 void freeVector(Vector *vec);

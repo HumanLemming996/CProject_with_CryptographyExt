@@ -3,6 +3,8 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#define BATCHSIZE 128
 
 // Initialise n dimension 0-vector
 Vector *makeEmptyVector(int dimension) {
@@ -170,3 +172,24 @@ Vector *genNoiseVector(int dim) {
   return res;
 }
 
+CipherBatch *encryptBatch(char *str, keyPair *pair) {
+  CipherBatch *batch = malloc(sizeof(CipherBatch));
+  assert(batch != NULL);
+
+  int totalBits = strlen(str) * 8;
+  batch->numBits = totalBits > BATCHSIZE ? BATCHSIZE : totalBits;
+
+  Vector *mask = genMask(pair->A->ncols);
+  batch->u = multMatVec(pair->A, mask);
+  batch->v_array = calloc(batch->numBits, sizeof(int));
+  assert(batch->v_array != NULL);
+
+  for (int i =0; i < batch->numBits; i++) {
+    uint8_t bit = (str[i /8] >> (i % 8)) & 1;
+    int bx = dotProduct(pair->b, mask);
+    batch->v_array[i] = bx + bit * (q / 2);
+  }
+
+  freeVector(mask);
+  return batch;
+}
