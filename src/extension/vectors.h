@@ -27,6 +27,13 @@ typedef struct {
   int v;
 } Cipher;
 
+// Batch bits together to reduce file size of ciphertext.
+typedef struct {
+  Vector *u;
+  int *v;
+  int numBits;
+} CipherBatch;
+
 // pure vector funcs
 Vector *makeEmptyVector(int dimension);
 void freeVector(Vector *vec);

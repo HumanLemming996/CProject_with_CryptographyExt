@@ -165,7 +165,7 @@ Vector *genNoiseVector(int dim) {
   return res;
 }
 
-int q = 1013;
+int q = 6733;
 
 // Generate secret vector s
 Secret genSecret(int dim) {
@@ -250,7 +250,7 @@ uint8_t decryptBit(Cipher *cipher, Secret s) {
   int su = dotProduct(s, cipher->u);
   int c = cipher->v - su;
   uint8_t m;
-  if (q/2 - c > c) {
+  if (q/4 > c) {
     m = 0;
   } else {
     m = 1;
@@ -269,6 +269,18 @@ void freeKeyPair(keyPair *pair) {
   free(pair);
 }
 
+int batchSize = 128;
+
+// after 128 bits, new x is generated
+CipherBatch *encryptBatch(char *str, keyPair *pair) {
+  CipherBatch *batch = malloc(sizeof(CipherBatch));
+  batch->numBits = strlen(str) * 8 > batchSize ? batchSize : strlen(str) * 8;
+  Vector *mask = genMask(pair->A->nrows);
+  // todo
+
+  freeVector(mask);
+  return batch;
+}
 
 // TODO: Testing -----------------------------------
 
