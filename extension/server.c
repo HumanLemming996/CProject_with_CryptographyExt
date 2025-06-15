@@ -54,9 +54,117 @@ void *handle_clients(void *arg) {
 
   return NULL;
 }
+//
+// typedef struct {
+//   int socket_fd;
+//   struct sockaddr_in address;
+//   int id;
+// } client_t;
+//
+//
+// static client_t *clients[MAX_CLIENTS];
+// static pthread_mutex_t clients_mutex = PTHREAD_MUTEX_INITIALIZER;
+// static int client_count = 0;
+// static int client_id_counter = 0;
+//
+//
+// void add_client(client_t *client) {
+//   pthread_mutex_lock(&clients_mutex);
+//
+//   for (int i = 0; i < MAX_CLIENTS; i++) {
+//     if (!clients[i]) {
+//       clients[i] = client;
+//       client_count++;
+//       break;
+//     }
+//   }
+//
+//   pthread_mutex_unlock(&clients_mutex);
+// }
+//
+//
+// void remove_client(int id) {
+//   pthread_mutex_lock(&clients_mutex);
+//
+//   for (int i = 0; i < MAX_CLIENTS; i++) {
+//     if (clients[i] && clients[i]->id == id) {
+//       clients[i] = NULL;
+//       client_count--;
+//       break;
+//     }
+//   }
+//
+//   pthread_mutex_unlock(&clients_mutex);
+// }
+//
+//
+// void broadcast_message(char *message, int sender_id) {
+//   pthread_mutex_lock(&clients_mutex);
+//
+//   for (int i = 0; i < MAX_CLIENTS; i++) {
+//     if (clients[i] && clients[i]->id != sender_id) {
+//       ssize_t sent = write(clients[i]->socket_fd, message, strlen(message));
+//     }
+//   }
+//
+//   pthread_mutex_unlock(&clients_mutex);
+// }
+
+// void *handle_client(void *arg) {
+// client_t *client = (client_t *) arg;
+// char message[MAX_MSG_LEN];
+// char broadcast_buffer[MAX_MSG_LEN + 50];
+//
+// printf("Client %d connected\n",
+//        client->id);
+//
+//
+// snprintf(broadcast_buffer, sizeof(broadcast_buffer),
+//          "Server: Client %d joined the chat\n", client->id);
+//
+// broadcast_message(broadcast_buffer, client->id);
+//
+// while(1)
+//  {
+//   memset(message, 0, MAX_MSG_LEN);
+//   ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN - 1);
+//
+//   if (received <= 0) {
+//     printf("Client %d disconnected\n", client->id);
+//     break;
+//   }
+//
+//   message[strcspn(message, "\n")] = '\0';
+//
+//   if (strncmp(message, "exit", 4) == 0) {
+//     printf("Client %d requested to disconnect\n", client->id);
+//     break;
+//   }
+//
+//   snprintf(broadcast_buffer, sizeof(broadcast_buffer),
+//            "Client %d: %s\n", client->id, message);
+//
+//   printf("Broadcasting: %s", broadcast_buffer);
+//
+//   broadcast_message(broadcast_buffer, client->id);
+// }
+//
+// snprintf(broadcast_buffer, sizeof(broadcast_buffer),
+//          "Server: Client %d left the chat\n", client->id);
+//
+// broadcast_message(broadcast_buffer, client->id);
+//
+// close(client->socket_fd);
+//
+// remove_client(client->id);
+//
+// free(client);
+//
+// return NULL;
+// }
+
 
 int main() {
-
   // initialising thread and mutex
   pthread_t thread;
   pthread_mutex_init(&mutex, NULL);
@@ -74,7 +182,7 @@ int main() {
   server_address.sin_addr.s_addr = INADDR_ANY;
 
   // binding socket to address
-  int binding = bind(server_socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
+  int binding = bind(server_socket_fd, (struct sockaddr *) &server_address, sizeof(server_address));
   assert(binding >= 0);
 
   // start listening with a defined backlog
@@ -86,7 +194,7 @@ int main() {
   while (1) {
     // gather information about the client address and then accept
     socklen_t client_address_size = sizeof(client_address);
-    int client_socket_fd = accept(server_socket_fd, (struct sockaddr*)&client_address, &client_address_size);
+    int client_socket_fd = accept(server_socket_fd, (struct sockaddr *) &client_address, &client_address_size);
     assert(client_socket_fd >= 0);
 
     // adding the client to the list of known clients
