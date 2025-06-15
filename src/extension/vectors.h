@@ -1,6 +1,7 @@
 
 #ifndef VECTORS_H
 #define VECTORS_H
+#include <stdint.h>
 
 typedef struct {
   int *data; // array of size dimension.
@@ -15,13 +16,19 @@ typedef struct {
 
 typedef Vector* Secret;
 
+// Holds the primary key pair (A, b), which is then given to the sender to use.
+typedef struct {
+  Matrix *A;
+  Vector *b;
+} keyPair;
+
 // pure vector funcs
 Vector *makeEmptyVector(int dimension);
 void freeVector(Vector *vec);
 void setVector(Vector *vect, int *data);
 Vector *addVectors(Vector *v1, Vector *v2);
 int dotProduct(Vector *v1, Vector *v2);
-void applyVect(Vector *v, void (*f)(int));
+void applyVect(Vector *v, void (*f)(int*));
 Vector *transformCopy(Vector *v, int (*f)(int));
 Vector *scalarMult(int scalar, Vector *v);
 void printVector(Vector *v);
@@ -40,8 +47,12 @@ void printMatrix(Matrix *m);
 Vector *multMatVec(Matrix *m, Vector *v);
 
 Secret genSecret(int dim);
-Vector *genMask(int dim);
 Matrix *genPublicMatrix(int row, int column);
 Vector *genMask(int dim);
+
+void copyVector(Vector *dest, Vector *src);
+void copyMatrix(Matrix *dest, Matrix *src);
+keyPair *makeEmptyPair(int row, int column);
+keyPair *genKeyPair(Matrix *a, Secret s);
 
 #endif //VECTORS_H

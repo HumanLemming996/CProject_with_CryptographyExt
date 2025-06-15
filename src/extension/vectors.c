@@ -1,6 +1,7 @@
 
 #include "vector.h"
 #include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -166,9 +167,7 @@ Secret genSecret(int dim) {
   return s;
 }
 
-
-
-Matrix *genPublicMatrix(int row, int column){
+Matrix *genPublicMatrix(int row, int column) {
   Matrix *new = malloc(sizeof(Matrix));
   assert(new != NULL);
   new->nrows = row;
@@ -181,10 +180,45 @@ Matrix *genPublicMatrix(int row, int column){
   return new;
 }
 
-
 // Generates the x vector, to act as a binary mask - all values either 0 or 1
 Vector *genMask(int dim) {
   Vector *mask = genRandomVector(dim);
   vectorMod(mask,2);
   return mask;
+}
+
+void copyVector(Vector *dest, Vector *src) {
+  assert(dest->dim == src->dim);
+  for (int i = 0; i < src->dim; i++) {
+    dest->data[i] = src->data[i];
+  }
+}
+
+void copyMatrix(Matrix *dest, Matrix *src) {
+  assert(dest->ncols == src->ncols && dest->nrows == src->nrows);
+  for (int i = 0; i < src->ncols; i++) {
+    assert(dest->columns[i] != NULL && src->columns[i] != NULL);
+    copyVector(dest->columns[i], src->columns[i]);
+  }
+}
+
+keyPair *makeEmptyPair(int row, int column) {
+  keyPair *pair = malloc(sizeof(keyPair));
+  assert(pair != NULL);
+  pair->A = createMatrix(row, column);
+  pair->b = makeEmptyVector(row);
+  return pair;
+}
+
+keyPair *genKeyPair(Matrix *a, Secret s) {
+  keyPair *pair = makeEmptyPair(a->nrows, a->ncols);
+  copyMatrix(pair->A, a);
+  Vector *error = genNoiseVector(a->nrows);
+  Vector *as = multMatVec(a, s);
+  Vector *res = addVectors(as, error);
+  freeVector(pair->b);
+  pair->b = res;
+  freeVector(as);
+  freeVector(error);
+  return pair;
 }
