@@ -194,6 +194,23 @@ CipherBatch *encryptBatch(char *str, keyPair *pair) {
   return batch;
 }
 
+char *decryptBatch(CipherBatch *batch, Secret s) {
+  int byteCount = (batch->numBits + 7) / 8;
+  char *output = calloc(byteCount + 1, sizeof(char));
+  assert(output != NULL);
+
+  int su = dotProduct(s, batch->u);
+
+  for (int i = 0; i < batch->numBits; i++) {
+    int c = batch->v_array[i] - su;
+    uint8_t bit = (q / 4 > c) ? 0 : 1;
+    output[i / 8] |= bit << (i % 8); // might be 7 here
+  }
+
+  return output
+}
+
+
 void freeCipherBatch(CipherBatch * cb) {
   freeVector(cb->u);
   free(cb->v_array);
