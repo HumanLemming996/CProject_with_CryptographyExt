@@ -1,5 +1,5 @@
 
-#include "vector.h"
+#include "vectors.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -251,4 +251,62 @@ void freeKeyPair(keyPair *pair) {
   freeMatrix(pair->A);
   freeVector(pair->b);
   free(pair);
+}
+
+int numTests = 0;
+int passed = 0;
+int failed = 0;
+
+void dotTest(void) {
+  numTests++;
+  Vector *v1 = makeEmptyVector(3);
+  int data1[] = {1,2,3};
+  setVector(v1, data1);
+  Vector *v2 = makeEmptyVector(3);
+  int data2[] = {4,5,6};
+  setVector(v2, data2);
+  int res = dotProduct(v1,v2);
+  if (res == 32) {
+    passed++;
+    printf("OK: dotProduct\n");
+  } else {
+    failed++;
+    printf("FAILED: dotProduct\n");
+  }
+  freeVector(v1);
+  freeVector(v2);
+}
+
+void addTest(void) {
+  numTests++;
+  Vector *v1 = makeEmptyVector(3);
+  Vector *v2 = makeEmptyVector(3);
+  int data1[] = {1,2,3};
+  int data2[] = {4,5,6};
+  setVector(v1, data1);
+  setVector(v2, data2);
+  Vector *res = addVectors(v1, v2);
+  freeVector(v1);
+  freeVector(v2);
+  if (res->data[0] == 5 && res->data[1] == 7 && res->data[2] == 9) {
+    passed++;
+    printf("OK: addVector\n");
+  } else {
+    failed++;
+    printf("FAILED: addVector\n");
+  }
+  freeVector(res);
+}
+
+void summary(void) {
+  printf("\n--------------------------------\n");
+  printf("Number of tests: %d\n", numTests);
+  printf("Passed: %d\n", passed);
+  printf("Failed: %d\n", failed);
+}
+
+int main() {
+  dotTest();
+  addTest();
+  summary();
 }
