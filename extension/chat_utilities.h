@@ -1,0 +1,10 @@
+#ifndef CHAT_UTILITIES_H
+#define CHAT_UTILITIES_H
+
+#define PORT 15000
+#define MAX_MSG_LEN 1024
+#define MAX_CLIENTS 1024
+#define LOCALHOST "127.0.0.1"
+#define BACKLOG 10
+
+#endif //CHAT_UTILITIES_H

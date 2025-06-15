@@ -4,13 +4,9 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#include <string.h>
 #include <unistd.h>
-
-#define PORT 15000
-#define MAX_MSG_LEN 1024
-#define LOCALHOST "127.0.0.1"
-#define BACKLOG 10
+#include <pthread.h>
+#include "chat_utilities.h"
 
 // 1 - create a socket using socket()
 // 2 - define the server_address and client_address variables
@@ -21,7 +17,50 @@
 // 7 - to do: implement multithreading by pthreads to allow for each thread
 //            to process each connected client
 
+int client_no = 0;
+int clients[MAX_CLIENTS];
+pthread_mutex_t mutex;
+
+void *handle_clients(void *arg) {
+  int client_socket_fd = *(int *)arg;
+
+  // read in the client message
+  char message[MAX_MSG_LEN] = "\0";
+
+  // this loop will continually run until client ends connection
+  while (read(client_socket_fd, message, MAX_MSG_LEN) != 0) {
+
+    // broadcast the message back to all other clients
+    pthread_mutex_lock(&mutex);
+    for (int i = 0; i < client_no; i++) {
+      write(clients[i], message, MAX_MSG_LEN);
+    }
+    pthread_mutex_unlock(&mutex);
+
+  }
+
+  // client has disconnected so we need to remove them from the list
+  pthread_mutex_lock(&mutex);
+  for (int i = 0; i < client_no; i++) {
+    if (client_socket_fd == clients[i]) {
+      while (i < client_no - 1) {
+        clients[i] = clients[i + 1];
+        i++;
+      }
+    }
+  }
+  client_no--;
+  pthread_mutex_unlock(&mutex);
+
+  return NULL;
+}
+
 int main() {
+
+  // initialising thread and mutex
+  pthread_t thread;
+  pthread_mutex_init(&mutex, NULL);
+
   // first create an ipv4 tcp socket
   int server_socket_fd = socket(AF_INET, SOCK_STREAM, 0);
   assert(server_socket_fd >= 0);
@@ -35,33 +74,35 @@ int main() {
   server_address.sin_addr.s_addr = INADDR_ANY;
 
   // binding socket to address
-  int binding = bind(server_socket_fd, &server_address, sizeof(server_address));
+  int binding = bind(server_socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
   assert(binding >= 0);
 
   // start listening with a defined backlog
   int listening = listen(server_socket_fd, BACKLOG);
   assert(listening >= 0);
 
-  // gather information about the client address and then accept
-  int client_address_size = sizeof(client_address);
-  int client_socket_fd = accept(server_socket_fd, &client_address, &client_address_size);
-  assert(client_socket_fd >= 0);
-
-  // now read in the message sent by the client
-  char message[MAX_MSG_LEN] = "\0";
+  printf("chat server running\n");
 
   while (1) {
-    ssize_t received = read(client_socket_fd, message, MAX_MSG_LEN);
+    // gather information about the client address and then accept
+    socklen_t client_address_size = sizeof(client_address);
+    int client_socket_fd = accept(server_socket_fd, (struct sockaddr*)&client_address, &client_address_size);
+    assert(client_socket_fd >= 0);
 
-    if (strncmp(message, "exit", 4) == 0) {
-      printf("client has disconnected");
-      break;
-    }
+    // adding the client to the list of known clients
+    pthread_mutex_lock(&mutex);
+    clients[client_no++] = client_socket_fd;
+    pthread_mutex_unlock(&mutex);
 
-    printf("%s", message);
+    // create a thread to handle the client
+    pthread_create(&thread, NULL, handle_clients, &client_socket_fd);
+
+    // detach thread so it gets automatically destroyed when client leaves
+    pthread_detach(thread);
+
+    printf("new client ip: %s\n", inet_ntoa(client_address.sin_addr));
   }
 
-  // closing the sockets
-  close(client_socket_fd);
+  // closing the socket
   close(server_socket_fd);
 }

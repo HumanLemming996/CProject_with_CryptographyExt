@@ -6,10 +6,8 @@
 #include <arpa/inet.h>
 #include <string.h>
 #include <unistd.h>
-
-#define PORT 15000
-#define MAX_MSG_LEN 1024
-#define LOCALHOST "127.0.0.1"
+#include <pthread/pthread.h>
+#include "chat_utilities.h"
 
 // 1 - create a socket using socket()
 // 2 - populate the fields in sockaddr_in to represent the server address
@@ -18,7 +16,21 @@
 // 5 - to do: implement multithreading by pthreads to allow the client to
 //            simultaneously listen to server broadcasts and send messages
 
+void *read_messages(void *arg) {
+  int socket_fd = *(int *)arg;
+  return NULL;
+}
+
+void *write_messages(void* arg) {
+  return NULL;
+}
+
 int main() {
+  // 2 threads of the client
+  pthread_t read_thread, write_thread;
+  // pointer to thread return value
+  void *thread_return;
+
   // first create an ipv4 tcp socket
   int socket_fd = socket(AF_INET, SOCK_STREAM, 0);
   assert(socket_fd >= 0);
@@ -32,24 +44,14 @@ int main() {
   inet_pton(AF_INET, LOCALHOST, &server_address.sin_addr);
 
   // now connect to the server
-  int connection = connect(socket_fd, &server_address, sizeof(server_address));
+  int connection = connect(socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
   assert(connection >= 0);
 
-  // now read input messages
-  char message[MAX_MSG_LEN] = "\0";
-  printf("Send your messages:\n");
-
-  while (1) {
-    fgets(message, sizeof(message), stdin);
-
-    // send to server
-    ssize_t sent = write(socket_fd, message, MAX_MSG_LEN);
-    assert(sent >= 0);
-
-    if (strncmp(message, "exit", 4) == 0) {
-      break;
-    }
-  }
+  // create 2 threads to do read and write operations
+  pthread_create(&read_thread, NULL, read_messages, (void *)&socket_fd);
+  pthread_create(&write_thread, NULL, write_messages, (void *)&socket_fd);
+  pthread_join(read_thread, &thread_return);
+  pthread_join(write_thread, &thread_return);
 
   // closing connection
   close(socket_fd);
