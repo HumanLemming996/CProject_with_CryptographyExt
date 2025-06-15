@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <time.h>
 
 // Initialise n dimension 0-vector
 Vector *makeEmptyVector(int dimension) {
@@ -29,6 +31,8 @@ void setVector(Vector *vect, int *data) {
 
 // Pre-Cond: non-null vectors and same dim
 Vector *addVectors(Vector *v1, Vector *v2) {
+  assert(v1->dim == v2->dim);
+  assert(v1 != NULL && v2 != NULL && v1->data != NULL && v2->data != NULL);
   Vector *v = makeEmptyVector(v1->dim);
   for (int i = 0; i < v1->dim; i++) {
     v->data[i] = v1->data[i] + v2->data[i];
@@ -234,12 +238,24 @@ Cipher *encryptBit(uint8_t bit, keyPair *pair) {
   }
   Cipher *new = malloc(sizeof(Cipher));
   assert(new != NULL);
-  Vector *mask = genMask(pair->A->nrows);
+  Vector *mask = genMask(pair->A->ncols);
   new->u = multMatVec(pair->A,mask);
   new->v = dotProduct(pair->b, mask);
   new->v += bit * (q/2);
   freeVector(mask);
   return new;
+}
+
+uint8_t decryptBit(Cipher *cipher, Secret s) {
+  int su = dotProduct(s, cipher->u);
+  int c = cipher->v - su;
+  uint8_t m;
+  if (q/2 - c > c) {
+    m = 0;
+  } else {
+    m = 1;
+  }
+  return m;
 }
 
 void freeCipher(Cipher *cipher) {
@@ -252,6 +268,9 @@ void freeKeyPair(keyPair *pair) {
   freeVector(pair->b);
   free(pair);
 }
+
+
+// TODO: Testing -----------------------------------
 
 int numTests = 0;
 int passed = 0;
@@ -298,6 +317,79 @@ void addTest(void) {
   freeVector(res);
 }
 
+void subTest(void) {
+  numTests++;
+  Vector *v1 = makeEmptyVector(3);
+  Vector *v2 = makeEmptyVector(3);
+  int data1[] = {1,2,3};
+  int data2[] = {4,5,6};
+  setVector(v1, data1);
+  setVector(v2, data2);
+  Vector *res = subVectors(v1, v2);
+  freeVector(v1);
+  freeVector(v2);
+  if (res->data[0] == -3 && res->data[1] == -3 && res->data[2] == -3) {
+    passed++;
+    printf("OK: subVector\n");
+  } else {
+    failed++;
+    printf("FAILED: subVector\n");
+  }
+  freeVector(res);
+}
+
+void vecModTest(void) {
+  numTests++;
+  Vector *v1 = makeEmptyVector(3);
+  int data1[] = {1000,-1,8};
+  setVector(v1, data1);
+  vectorMod(v1, 7);
+  if (v1->data[0] == 6 && v1->data[1] == 6 && v1->data[2] == 1) {
+    passed++;
+    printf("OK: vectorMod\n");
+  } else {
+    failed++;
+    printf("FAILED: vectorMod\n");
+  }
+  freeVector(v1);
+}
+
+void matrixModTest(void) {
+  numTests++;
+  Matrix *m1 = createMatrix(3, 2);
+  int data1[] = {1000,-1,8};
+  int data2[] = {527,-18,0};
+  setVector(m1->columns[0], data1);
+  setVector(m1->columns[1], data2);
+  matrixMod(m1, 7);
+  int checkCol0 = m1->columns[0]->data[0] == 6 &&
+                  m1->columns[0]->data[1] == 6 &&
+                  m1->columns[0]->data[2] == 1;
+  int checkCol1 = m1->columns[1]->data[0] == 2 &&
+                  m1->columns[1]->data[1] == 3 &&
+                  m1->columns[1]->data[2] == 0;
+  if (checkCol0 && checkCol1) {
+    passed++;
+    printf("OK: matrixMod\n");
+  } else {
+    failed++;
+    printf("FAILED: matrixMod\n");
+  }
+  freeMatrix(m1);
+}
+
+void genRandomTest(void) {
+  Vector *v = genRandomVector(3);
+  printVector(v);
+  freeVector(v);
+}
+
+void genSecretTest(void) {
+  Vector *v = genSecret(3);
+  printVector(v);
+  freeVector(v);
+}
+
 void summary(void) {
   printf("\n--------------------------------\n");
   printf("Number of tests: %d\n", numTests);
@@ -306,7 +398,36 @@ void summary(void) {
 }
 
 int main() {
-  dotTest();
-  addTest();
-  summary();
+  srand(time(NULL));
+  // dotTest();
+  // addTest();
+  // subTest();
+  // vecModTest();
+  // matrixModTest();
+  // summary();
+  // genRandomTest();
+  // genRandomTest();
+  // genRandomTest();
+  // genSecretTest();
+  // genSecretTest();
+  Secret s = genSecret(3);
+  printVector(s);
+  printf("Secret \n");
+  Matrix *A = genPublicMatrix(2, 3);
+  printMatrix(A);
+  printf("Public Matrix A\n");
+  keyPair *pair = genKeyPair(A, s); // (A, b)
+  printVector(pair->b);
+  printf("Pair b\n");
+  Cipher *uv = encryptBit(1, pair);
+  printVector(uv->u);
+  printf("u\n");
+  printf("v: %d\n", uv->v);
+  uint8_t bit = decryptBit(uv, s);
+  if (bit == 1) {
+    printf("Encrypted");
+  } else {
+    printf("Nah");
+  }
+  exit(1);
 }
