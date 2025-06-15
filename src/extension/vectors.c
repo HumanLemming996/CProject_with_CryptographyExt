@@ -37,6 +37,9 @@ Vector *addVectors(Vector *v1, Vector *v2) {
 }
 
 int dotProduct(Vector *v1, Vector *v2) {
+  if (v1 == NULL || v2 == NULL) {
+    exit(EXIT_FAILURE);
+  }
   int result = 0;
   for (int i=0; i < v1->dim; i++) {
     result += v1->data[i] * v2->data[i];
@@ -183,6 +186,7 @@ Matrix *genPublicMatrix(int row, int column) {
 // Generates the x vector, to act as a binary mask - all values either 0 or 1
 Vector *genMask(int dim) {
   Vector *mask = genRandomVector(dim);
+  assert(mask != NULL);
   vectorMod(mask,2);
   return mask;
 }
@@ -221,4 +225,30 @@ keyPair *genKeyPair(Matrix *a, Secret s) {
   freeVector(as);
   freeVector(error);
   return pair;
+}
+
+// Ax, bx + [q/2]m
+Cipher *encryptBit(uint8_t bit, keyPair *pair) {
+  if (pair == NULL || pair->A == NULL || pair->b == NULL) {
+    exit(EXIT_FAILURE);
+  }
+  Cipher *new = malloc(sizeof(Cipher));
+  assert(new != NULL);
+  Vector *mask = genMask(pair->A->nrows);
+  new->u = multMatVec(pair->A,mask);
+  new->v = dotProduct(pair->b, mask);
+  new->v += bit * (q/2);
+  freeVector(mask);
+  return new;
+}
+
+void freeCipher(Cipher *cipher) {
+  freeVector(cipher->u);
+  free(cipher);
+}
+
+void freeKeyPair(keyPair *pair) {
+  freeMatrix(pair->A);
+  freeVector(pair->b);
+  free(pair);
 }

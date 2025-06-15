@@ -22,6 +22,11 @@ typedef struct {
   Vector *b;
 } keyPair;
 
+typedef struct {
+  Vector *u;
+  int v;
+} Cipher;
+
 // pure vector funcs
 Vector *makeEmptyVector(int dimension);
 void freeVector(Vector *vec);
@@ -54,5 +59,9 @@ void copyVector(Vector *dest, Vector *src);
 void copyMatrix(Matrix *dest, Matrix *src);
 keyPair *makeEmptyPair(int row, int column);
 keyPair *genKeyPair(Matrix *a, Secret s);
+Cipher *encryptBit(uint8_t bit, keyPair *pair);
+
+void freeCipher(Cipher *cipher);
+void freeKeyPair(keyPair *pair);
 
 #endif //VECTORS_H
