@@ -193,3 +193,9 @@ CipherBatch *encryptBatch(char *str, keyPair *pair) {
   freeVector(mask);
   return batch;
 }
+
+void freeCipherBatch(CipherBatch * cb) {
+  freeVector(cb->u);
+  free(cb->v_array);
+  free(cb);
+}
