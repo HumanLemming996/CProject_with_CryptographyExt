@@ -18,10 +18,27 @@
 
 void *read_messages(void *arg) {
   int socket_fd = *(int *)arg;
+
+  // now read broadcasted messages
+  char message[MAX_MSG_LEN] = "\0";
+
+  while (1) {
+    read(socket_fd, message, MAX_MSG_LEN);
+    printf("%s", message);
+  }
   return NULL;
 }
 
 void *write_messages(void* arg) {
+  int socket_fd = *(int *)arg;
+
+  char message[MAX_MSG_LEN] = "\0";
+
+  while (1) {
+    fgets(message, sizeof(message), stdin);
+
+    write(socket_fd, message, MAX_MSG_LEN);
+  }
   return NULL;
 }
 
