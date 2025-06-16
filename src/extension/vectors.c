@@ -175,7 +175,7 @@ Vector *genNoiseVector(int dim) {
   return res;
 }
 
-int q = 65521;
+int q = 599;
 
 // Generate secret vector s
 Secret genSecret(int dim) {
@@ -202,7 +202,6 @@ Vector *genMask(int dim) {
   Vector *mask = genRandomVector(dim);
   assert(mask != NULL);
   vectorMod(mask,2);
-  printVector(mask);
   return mask;
 }
 
@@ -263,20 +262,15 @@ Cipher *encryptBit(uint8_t bit, keyPair *pair) {
 }
 
 uint8_t decryptBit(Cipher *cipher, Secret s) {
-  printf("\nIn decrypt ---------------\n");
   int su = dotProduct(s, cipher->u);
-  printf("su: %d\n", su);
   int c = cipher->v - su;
-  printf("c : %d\n", c);
   c = ((c % q) + q) % q;
-  printf("c mod q: %d\n", c);
   uint8_t m;
   if (q/4 > c || c > 3*q/4) {
     m = 0;
   } else {
     m = 1;
   }
-  printf("Leaving decrypt ---------------\n\n");
   return m;
 }
 
@@ -285,10 +279,69 @@ void freeCipher(Cipher *cipher) {
   free(cipher);
 }
 
+void freeCipherArr(Cipher **arr) {
+  for (int i = 0; i < 8; i++) {
+    freeCipher(arr[i]);
+  }
+}
+
+void freeCipherStr(Cipher ***ciphStr) {
+  for (int i = 0; ciphStr[i] != NULL; i++) {
+    freeCipherArr(ciphStr[i]);
+  }
+}
+
 void freeKeyPair(keyPair *pair) {
   freeMatrix(pair->A);
   freeVector(pair->b);
   free(pair);
+}
+
+Cipher **encryptChar(char c, keyPair *pair) {
+  Cipher **new = calloc(8, sizeof(Cipher *));
+  assert(new != NULL);
+  for (int i = 0; i < 8; i++) {
+    uint8_t mask = 1 << i;
+    uint8_t bit = (c & mask) >> i;
+    //printf("%d", bit);
+    new[i] = encryptBit(bit, pair);
+  }
+  return new;
+}
+
+char decryptChar(Cipher **cipher, Secret s) {
+  uint8_t res = 0;
+  for (int i = 0; i < 8; i++) {
+    uint8_t bit = decryptBit(cipher[i], s);
+    //printf("%d", bit);
+    res += bit << i;
+  }
+  printf("\n");
+  return (char) res;
+}
+
+Cipher ***encryptStr(char *str, keyPair *pair) {
+  int length = strlen(str);
+  Cipher ***new = calloc(length + 1, sizeof(Cipher **));
+  assert(new != NULL);
+  for (int i = 0; i < length; i++) {
+    new[i] = encryptChar(str[i], pair);
+  }
+  new[length] = NULL;
+  return new;
+}
+
+char *decryptStr(Cipher ***cipher, Secret s) {
+  int length = 0;
+  for (int i = 0; cipher[i] != NULL; i++) {length++;}
+
+  char *res = calloc(length +1, sizeof(char));
+  for (int i = 0; cipher[i] != NULL; i++) {
+    char c = decryptChar(cipher[i], s);
+    res[i] = c;
+  }
+  res[length] = '\0';
+  return res;
 }
 
 int batchSize = 128;
@@ -500,39 +553,56 @@ void summary(void) {
   printf("Failed: %d\n", failed);
 }
 
-// int main() {
-//   srand(time(NULL));
-//   dotTest();
-//   addTest();
-//   subTest();
-//   vecModTest();
-//   matrixModTest();
-//   transposeDimTest();
-//   transposeTest();
-//   summary();
-  // genRandomTest();
-  // genRandomTest();
-  // genRandomTest();
-  // genSecretTest();
-  // genSecretTest();
-  // Secret s = genSecret(3);
-  // printVector(s);
-  // printf("Secret \n");
-  // Matrix *A = genPublicMatrix(2, 3);
-  // printMatrix(A);
-  // printf("Public Matrix A\n");
-  // keyPair *pair = genKeyPair(A, s); // (A, b)
-  // printVector(pair->b);
-  // printf("Pair b\n");
-  // Cipher *uv = encryptBit(1, pair);
-  // printVector(uv->u);
-  // printf("u\n");
-  // printf("v: %d\n", uv->v);
-  // uint8_t bit = decryptBit(uv, s);
-  // if (bit == 1) {
-  //   printf("Encrypted");
-  // } else {
-  //   printf("Nah");
-  // }
-  // exit(1);
-// }
+void printCipher(Cipher *cipher) {
+  printf("u = ");
+  printVector(cipher->u);
+  printf(", v = %d\n", cipher->v);
+}
+
+void printCipherStr(Cipher ***cipher) {
+  for (int i = 0; cipher[i] != NULL; i++) {
+    printf("Char %d:\n", i);
+    for (int j = 0; j < 8; j++) {
+      printf("  Bit %d: ", j);
+      printCipher(cipher[i][j]);
+    }
+    printf("\n");
+  }
+}
+
+int main() {
+
+  srand(time(NULL));
+  dotTest();
+  addTest();
+  subTest();
+  vecModTest();
+  matrixModTest();
+  transposeDimTest();
+  transposeTest();
+  encryptingBit1Test();
+  encryptingBit0Test();
+  summary();
+
+  clock_t start = clock();
+  Secret s = genSecret(256);
+  Matrix *A = genPublicMatrix(256, 256);
+  keyPair *pair = genKeyPair(A, s); // (A, b)
+  // Cipher **cipher = encryptChar('H', pair);
+  // char result = decryptChar(cipher, s);
+  // printf("Char: %c\n\n", result);
+
+  Cipher ***ciph = encryptStr("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", pair);
+  //printCipherStr(ciph);
+  char *res = decryptStr(ciph, s);
+  printf("Word: %s\n\n", res);
+  free(res);
+  clock_t end = clock();
+
+  double cpu_time_used = ((double) (end - start)) / CLOCKS_PER_SEC;
+  printf("Time taken: %f seconds\n", cpu_time_used);
+  freeCipherStr(ciph);
+  freeKeyPair(pair);
+  freeVector(s);
+  freeMatrix(A);
+}
