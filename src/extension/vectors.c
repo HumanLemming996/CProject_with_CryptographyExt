@@ -280,7 +280,7 @@ void freeCipher(Cipher *cipher) {
 }
 
 void freeCipherArr(Cipher **arr) {
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; arr[i] != NULL; i++) {
     freeCipher(arr[i]);
   }
 }
@@ -321,8 +321,8 @@ char decryptChar(Cipher **cipher, Secret s) {
 }
 
 Cipher ***encryptStr(char *str, keyPair *pair) {
-  int length = strlen(str);
-  Cipher ***new = calloc(length + 1, sizeof(Cipher **));
+  int length = strlen(str) + 1;
+  Cipher ***new = calloc(length, sizeof(Cipher **));
   assert(new != NULL);
   for (int i = 0; i < length; i++) {
     new[i] = encryptChar(str[i], pair);
@@ -347,15 +347,26 @@ char *decryptStr(Cipher ***cipher, Secret s) {
 int batchSize = 128;
 
 // after 128 bits, new x is generated
-CipherBatch *encryptBatch(char *str, keyPair *pair) {
-  CipherBatch *batch = malloc(sizeof(CipherBatch));
-  batch->numBits = strlen(str) * 8 > batchSize ? batchSize : strlen(str) * 8;
-  Vector *mask = genMask(pair->A->nrows);
-  // todo
+// CipherBatch *encryptBatch(char *str, keyPair *pair) {
+//   CipherBatch *batch = malloc(sizeof(CipherBatch));
+//   batch->numBits = strlen(str) * 8 > batchSize ? batchSize : strlen(str) * 8;
+//   Vector *mask = genMask(pair->A->ncols);
+//   Matrix *trans = transpose(pair->A);
+//   batch->u = multMatVec(trans,mask);
+//   vectorMod(batch->u, q);
+//   int vs[batch->numBits];
+//   for (int i = 0; i < batch->numBits; i++) {
+//     int bit = str[i/8] >> ... // finish
+//     vs[i] = dotProduct(pair->b, mask);
+//     vs[i] += bit * (q/2);
+//     vs[i] = (vs[i] + q) % q;
+//   }
+//   batch->v = vs;
+//   freeVector(mask);
+//   freeMatrix(trans);
+//   return batch;
+// }
 
-  freeVector(mask);
-  return batch;
-}
 
 // TODO: Testing -----------------------------------
 
@@ -602,7 +613,9 @@ int main() {
   double cpu_time_used = ((double) (end - start)) / CLOCKS_PER_SEC;
   printf("Time taken: %f seconds\n", cpu_time_used);
   freeCipherStr(ciph);
-  freeKeyPair(pair);
   freeVector(s);
   freeMatrix(A);
+  free(pair);
+  return 0;
 }
+
