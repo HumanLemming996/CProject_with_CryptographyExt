@@ -184,9 +184,11 @@ CipherBatch *encryptBatch(char *str, keyPair *pair) {
   batch->v_array = calloc(batch->numBits, sizeof(int));
   assert(batch->v_array != NULL);
 
+  int bx = dotProduct(pair->b, mask);
+
   for (int i =0; i < batch->numBits; i++) {
     uint8_t bit = (str[i /8] >> (i % 8)) & 1;
-    int bx = dotProduct(pair->b, mask);
+    // int bx = dotProduct(pair->b, mask);
     batch->v_array[i] = bx + bit * (q / 2);
   }
 
