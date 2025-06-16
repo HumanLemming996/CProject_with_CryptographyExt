@@ -75,56 +75,54 @@ void broadcast_message(char *message, int sender_id) {
 }
 
 void *handle_client(void *arg) {
-client_t *client = (client_t *) arg;
-char message[MAX_MSG_LEN];
-char broadcast_buffer[MAX_MSG_LEN + 50];
+  client_t *client = (client_t *) arg;
+  char message[MAX_MSG_LEN];
+  char broadcast_buffer[MAX_MSG_LEN + 50];
 
-printf("Client %d connected\n",
-       client->id);
+  printf("Client %d connected\n",client->id);
 
 
-snprintf(broadcast_buffer, sizeof(broadcast_buffer),
-         "Server: Client %d joined the chat\n", client->id);
+  snprintf(broadcast_buffer, sizeof(broadcast_buffer),
+           "Server: Client %d joined the chat\n", client->id);
 
-broadcast_message(broadcast_buffer, client->id);
+  broadcast_message(broadcast_buffer, client->id);
 
-while(1)
- {
-  memset(message, 0, MAX_MSG_LEN);
-  ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN - 1);
+  while(1) {
+    memset(message, 0, MAX_MSG_LEN);
+    ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN - 1);
 
-  if (received <= 0) {
-    printf("Client %d disconnected\n", client->id);
-    break;
-  }
+    if (received <= 0) {
+      printf("Client %d disconnected\n", client->id);
+      break;
+    }
 
-  message[strcspn(message, "\n")] = '\0';
+    message[strcspn(message, "\n")] = '\0';
 
-  if (strncmp(message, "exit", 4) == 0) {
-    printf("Client %d requested to disconnect\n", client->id);
-    break;
+    if (strncmp(message, "exit", 4) == 0) {
+      printf("Client %d requested to disconnect\n", client->id);
+      break;
+    }
+
+    snprintf(broadcast_buffer, sizeof(broadcast_buffer),
+             "Client %d: %s\n", client->id, message);
+
+    printf("Broadcasting: %s", broadcast_buffer);
+
+    broadcast_message(broadcast_buffer, client->id);
   }
 
   snprintf(broadcast_buffer, sizeof(broadcast_buffer),
-           "Client %d: %s\n", client->id, message);
-
-  printf("Broadcasting: %s", broadcast_buffer);
+           "Server: Client %d left the chat\n", client->id);
 
   broadcast_message(broadcast_buffer, client->id);
-}
 
-snprintf(broadcast_buffer, sizeof(broadcast_buffer),
-         "Server: Client %d left the chat\n", client->id);
+  close(client->socket_fd);
 
-broadcast_message(broadcast_buffer, client->id);
+  remove_client(client->id);
 
-close(client->socket_fd);
+  free(client);
 
-remove_client(client->id);
-
-free(client);
-
-return NULL;
+  return NULL;
 }
 
 
@@ -165,6 +163,15 @@ int main() {
     pthread_mutex_lock(&mutex);
     clients[client_no++] = client_socket_fd;
     pthread_mutex_unlock(&mutex);
+
+    /* ***To work with client struct***
+     * client_t client = (client_t*)malloc(sizeof(client_t))
+     * assert(client!= NULL)
+     * client->socket_fd = client_socket_fd
+     * client->address = client_address
+     * client->id = client_id_counter++;
+     * add_client(client)
+     */
 
     // create a thread to handle the client
     pthread_create(&thread, NULL, handle_clients, &client_socket_fd);
