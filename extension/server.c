@@ -160,21 +160,16 @@ int main() {
     assert(client_socket_fd >= 0);
 
     // adding the client to the list of known clients
-    pthread_mutex_lock(&mutex);
-    clients[client_no++] = client_socket_fd;
-    pthread_mutex_unlock(&mutex);
+    client_t *client = (client_t*)malloc(sizeof(client_t));
+    assert(client!= NULL);
+    client->socket_fd = client_socket_fd;
+    client->address = client_address;
+    client->id = client_id_counter++;
+    add_client(client);
 
-    /* ***To work with client struct***
-     * client_t client = (client_t*)malloc(sizeof(client_t))
-     * assert(client!= NULL)
-     * client->socket_fd = client_socket_fd
-     * client->address = client_address
-     * client->id = client_id_counter++;
-     * add_client(client)
-     */
 
     // create a thread to handle the client
-    pthread_create(&thread, NULL, handle_clients, &client_socket_fd);
+    pthread_create(&thread, NULL, handle_client, &client_socket_fd);
 
     // detach thread so it gets automatically destroyed when client leaves
     pthread_detach(thread);
