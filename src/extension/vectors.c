@@ -29,6 +29,15 @@ void setVector(Vector *vect, int *data) {
   }
 }
 
+Matrix *transpose(Matrix *m) {
+  Matrix *new = createMatrix(m->ncols, m->nrows);
+  for (int col = 0; col < m->ncols; col++) {
+    for (int row = 0; row < m->nrows; row++) {
+      new->column[row]->data[col] = m->column[col]->data[row];
+    }
+  }
+}
+
 // Pre-Cond: non-null vectors and same dim
 Vector *addVectors(Vector *v1, Vector *v2) {
   assert(v1->dim == v2->dim);
@@ -390,6 +399,42 @@ void matrixModTest(void) {
   freeMatrix(m1);
 }
 
+void transposeDimTest(void) {
+  numTests++;
+  Matrix *m = createMatrix(3, 2);
+  Matrix *trans = transpose(m);
+  if (trans->nrows == m->ncols && trans->ncols == m->nrows) {
+    passed++;
+    printf("OK: transpose dimension\n");
+  } else {
+    failed++;
+    printf("FAILED: transpose dimension\n");
+  }
+  freeMatrix(m);
+  freeMatrix(trans);
+}
+
+void transposeTest(void) {
+  numTests++;
+  Matrix *m = createMatrix(3, 2);
+  int data1[] = {1,2,3};
+  int data2[] = {4,5,6};
+  setVector(m->columns[0], data1);
+  setVector(m->columns[1], data2);
+  Matrix *trans = transpose(m);
+  int checkRow0 = trans->columns[0]->data[0] == 1 && trans->columns[1]->data[0] == 2 && trans->columns[2]->data[0] == 3;
+  int checkRow1 = trans->columns[0]->data[1] == 4 && trans->columns[1]->data[1] == 5 && trans->columns[2]->data[1] == 6;
+  if (checkRow0 && checkRow1) {
+    passed++;
+    printf("OK: transpose\n");
+  } else {
+    failed++;
+    printf("FAILED: transpose\n");
+  }
+  freeMatrix(m);
+  freeMatrix(trans);
+}
+
 void genRandomTest(void) {
   Vector *v = genRandomVector(3);
   printVector(v);
@@ -416,6 +461,8 @@ int main() {
   // subTest();
   // vecModTest();
   // matrixModTest();
+  // transposeDimTest();
+  // transposeTest();
   // summary();
   // genRandomTest();
   // genRandomTest();

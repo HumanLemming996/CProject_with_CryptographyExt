@@ -55,7 +55,7 @@ Matrix *createMatrix(int row, int column);
 void freeMatrix(Matrix *m);
 void matrixMod(Matrix *m, int q);
 void printMatrix(Matrix *m);
-
+Matrix *transpose(Matrix *m);
 Vector *multMatVec(Matrix *m, Vector *v);
 
 Secret genSecret(int dim);
@@ -67,8 +67,11 @@ void copyMatrix(Matrix *dest, Matrix *src);
 keyPair *makeEmptyPair(int row, int column);
 keyPair *genKeyPair(Matrix *a, Secret s);
 Cipher *encryptBit(uint8_t bit, keyPair *pair);
+uint8_t decryptBit(Cipher *cipher, Secret s);
 
 void freeCipher(Cipher *cipher);
 void freeKeyPair(keyPair *pair);
+
+
 
 #endif //VECTORS_H
