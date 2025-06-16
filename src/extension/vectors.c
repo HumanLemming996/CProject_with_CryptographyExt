@@ -29,15 +29,6 @@ void setVector(Vector *vect, int *data) {
   }
 }
 
-Matrix *transpose(Matrix *m) {
-  Matrix *new = createMatrix(m->ncols, m->nrows);
-  for (int col = 0; col < m->ncols; col++) {
-    for (int row = 0; row < m->nrows; row++) {
-      new->column[row]->data[col] = m->column[col]->data[row];
-    }
-  }
-}
-
 // Pre-Cond: non-null vectors and same dim
 Vector *addVectors(Vector *v1, Vector *v2) {
   assert(v1->dim == v2->dim);
@@ -124,6 +115,16 @@ void freeMatrix(Matrix *m) {
   free(m);
 }
 
+Matrix *transpose(Matrix *m) {
+  Matrix *new = createMatrix(m->ncols, m->nrows);
+  for (int col = 0; col < m->ncols; col++) {
+    for (int row = 0; row < m->nrows; row++) {
+      new->columns[row]->data[col] = m->columns[col]->data[row];
+    }
+  }
+  return new;
+}
+
 void matrixMod(Matrix *m, int q) {
   for (int i = 0; i < m->ncols; i++) {
     vectorMod(m->columns[i], q);
@@ -174,7 +175,7 @@ Vector *genNoiseVector(int dim) {
   return res;
 }
 
-int q = 6733;
+int q = 65521;
 
 // Generate secret vector s
 Secret genSecret(int dim) {
@@ -201,6 +202,7 @@ Vector *genMask(int dim) {
   Vector *mask = genRandomVector(dim);
   assert(mask != NULL);
   vectorMod(mask,2);
+  printVector(mask);
   return mask;
 }
 
@@ -235,6 +237,7 @@ keyPair *genKeyPair(Matrix *a, Secret s) {
   Vector *res = addVectors(as, error);
   freeVector(pair->b);
   pair->b = res;
+  vectorMod(pair->b, q);
   freeVector(as);
   freeVector(error);
   return pair;
@@ -248,22 +251,32 @@ Cipher *encryptBit(uint8_t bit, keyPair *pair) {
   Cipher *new = malloc(sizeof(Cipher));
   assert(new != NULL);
   Vector *mask = genMask(pair->A->ncols);
-  new->u = multMatVec(pair->A,mask);
+  Matrix *trans = transpose(pair->A);
+  new->u = multMatVec(trans,mask);
   new->v = dotProduct(pair->b, mask);
   new->v += bit * (q/2);
+  vectorMod(new->u, q);
+  new->v = (new->v + q) % q;
   freeVector(mask);
+  freeMatrix(trans);
   return new;
 }
 
 uint8_t decryptBit(Cipher *cipher, Secret s) {
+  printf("\nIn decrypt ---------------\n");
   int su = dotProduct(s, cipher->u);
+  printf("su: %d\n", su);
   int c = cipher->v - su;
+  printf("c : %d\n", c);
+  c = ((c % q) + q) % q;
+  printf("c mod q: %d\n", c);
   uint8_t m;
-  if (q/4 > c) {
+  if (q/4 > c || c > 3*q/4) {
     m = 0;
   } else {
     m = 1;
   }
+  printf("Leaving decrypt ---------------\n\n");
   return m;
 }
 
@@ -399,6 +412,18 @@ void matrixModTest(void) {
   freeMatrix(m1);
 }
 
+void genRandomTest(void) {
+  Vector *v = genRandomVector(3);
+  printVector(v);
+  freeVector(v);
+}
+
+void genSecretTest(void) {
+  Vector *v = genSecret(3);
+  printVector(v);
+  freeVector(v);
+}
+
 void transposeDimTest(void) {
   numTests++;
   Matrix *m = createMatrix(3, 2);
@@ -435,16 +460,37 @@ void transposeTest(void) {
   freeMatrix(trans);
 }
 
-void genRandomTest(void) {
-  Vector *v = genRandomVector(3);
-  printVector(v);
-  freeVector(v);
+void encryptingBitXTest(uint8_t x) {
+  numTests++;
+  int correct = 0;
+  for (int i = 0; i < 20; i++) {
+    Secret s = genSecret(3);
+    Matrix *A = genPublicMatrix(3, 3);
+    keyPair *pair = genKeyPair(A, s);
+    Cipher *uv = encryptBit(x, pair);
+    uint8_t bit = decryptBit(uv, s);
+    if (bit == x) {
+      correct++;
+    }
+    freeKeyPair(pair);
+    freeCipher(uv);
+    freeMatrix(A);
+    freeVector(s);
+  }
+  if (correct == 20) {
+    passed++;
+    printf("OK: encryptingBit for bit %d\n", x);
+  } else {
+    failed++;
+    printf("FAILED: encryptingBit for bit %d\n", x);
+  }
 }
 
-void genSecretTest(void) {
-  Vector *v = genSecret(3);
-  printVector(v);
-  freeVector(v);
+void encryptingBit0Test(void) {
+  encryptingBitXTest(0);
+}
+void encryptingBit1Test(void) {
+  encryptingBitXTest(1);
 }
 
 void summary(void) {
@@ -454,39 +500,39 @@ void summary(void) {
   printf("Failed: %d\n", failed);
 }
 
-int main() {
-  srand(time(NULL));
-  // dotTest();
-  // addTest();
-  // subTest();
-  // vecModTest();
-  // matrixModTest();
-  // transposeDimTest();
-  // transposeTest();
-  // summary();
+// int main() {
+//   srand(time(NULL));
+//   dotTest();
+//   addTest();
+//   subTest();
+//   vecModTest();
+//   matrixModTest();
+//   transposeDimTest();
+//   transposeTest();
+//   summary();
   // genRandomTest();
   // genRandomTest();
   // genRandomTest();
   // genSecretTest();
   // genSecretTest();
-  Secret s = genSecret(3);
-  printVector(s);
-  printf("Secret \n");
-  Matrix *A = genPublicMatrix(2, 3);
-  printMatrix(A);
-  printf("Public Matrix A\n");
-  keyPair *pair = genKeyPair(A, s); // (A, b)
-  printVector(pair->b);
-  printf("Pair b\n");
-  Cipher *uv = encryptBit(1, pair);
-  printVector(uv->u);
-  printf("u\n");
-  printf("v: %d\n", uv->v);
-  uint8_t bit = decryptBit(uv, s);
-  if (bit == 1) {
-    printf("Encrypted");
-  } else {
-    printf("Nah");
-  }
-  exit(1);
-}
+  // Secret s = genSecret(3);
+  // printVector(s);
+  // printf("Secret \n");
+  // Matrix *A = genPublicMatrix(2, 3);
+  // printMatrix(A);
+  // printf("Public Matrix A\n");
+  // keyPair *pair = genKeyPair(A, s); // (A, b)
+  // printVector(pair->b);
+  // printf("Pair b\n");
+  // Cipher *uv = encryptBit(1, pair);
+  // printVector(uv->u);
+  // printf("u\n");
+  // printf("v: %d\n", uv->v);
+  // uint8_t bit = decryptBit(uv, s);
+  // if (bit == 1) {
+  //   printf("Encrypted");
+  // } else {
+  //   printf("Nah");
+  // }
+  // exit(1);
+// }
