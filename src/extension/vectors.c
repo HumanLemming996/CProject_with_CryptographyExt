@@ -207,11 +207,10 @@ char *decryptBatch(CipherBatch *batch, Secret s) {
     output[i / 8] |= bit << (i % 8); // might be 7 here
   }
 
-  return output
+  return output;
 }
 
-
-void freeCipherBatch(CipherBatch * cb) {
+void freeCipherBatch(CipherBatch *cb) {
   freeVector(cb->u);
   free(cb->v_array);
   free(cb);
