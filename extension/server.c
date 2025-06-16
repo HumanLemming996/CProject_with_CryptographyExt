@@ -67,7 +67,7 @@ void broadcast_message(char *message, int sender_id) {
 
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (clients[i] && clients[i]->id != sender_id) {
-      ssize_t sent = write(clients[i]->socket_fd, message, strlen(message));
+      ssize_t sent = write(clients[i]->socket_fd, message, MAX_MSG_LEN);
     }
   }
 
@@ -89,7 +89,7 @@ void *handle_client(void *arg) {
 
   while(1) {
     memset(message, 0, MAX_MSG_LEN);
-    ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN - 1);
+    ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN);
 
     if (received <= 0) {
       printf("Client %d disconnected\n", client->id);
@@ -129,7 +129,7 @@ void *handle_client(void *arg) {
 int main() {
   // initialising thread and mutex
   pthread_t thread;
-  pthread_mutex_init(&mutex, NULL);
+  pthread_mutex_init(&clients_mutex, NULL);
 
   // first create an ipv4 tcp socket
   int server_socket_fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -138,6 +138,8 @@ int main() {
   // then populate the server address through the sockaddr_in struct
   // port 15000 arbitrarily chosen as the port for communication for this ap
   struct sockaddr_in server_address, client_address;
+  int opt = 1;
+  setsockopt(server_socket_fd, SOL_SOCKET, SO_REUSEADDR | SO_REUSEPORT, &opt,sizeof(opt));
   server_address.sin_port = htons(PORT); // convert port from little endian to big endian
   server_address.sin_family = AF_INET;
   // accept any inbound connections
@@ -169,7 +171,7 @@ int main() {
 
 
     // create a thread to handle the client
-    pthread_create(&thread, NULL, handle_client, &client_socket_fd);
+    pthread_create(&thread, NULL, handle_client, client);
 
     // detach thread so it gets automatically destroyed when client leaves
     pthread_detach(thread);
