@@ -495,26 +495,8 @@ uint32_t encode_Directive(instruction_t *instr) {
 }
 
 uint32_t encode(instruction_t *instr) {
-    switch (instr->type) {
-        case ARITHMETIC:
-            return encode_DPArith(instr);
-        case LOGICAL:
-            return encode_DPLogical(instr);
-        case SDT:
-            return encode_SDT(instr);
-        case BRANCH:
-            return encode_Branch(instr);
-        case MULTIPLY:
-            return encode_Mul(instr);
-        case WIDE_MOVE:
-            return encode_WM(instr);
-        case DIRECTIVE:
-            return instr->operands[0].value.imm;
-        default:
-            return 0x00000000;
+    uint32_t (*encodeFuncs[7]) (instruction_t*) = {encode_DPArith, encode_DPLogical, encode_WM, encode_Mul,
+                                                    encode_Branch, encode_SDT, encode_Directive};
+    return encodeFuncs[instr->type](instr);
 
-        uint32_t (*encodeFuncs[7]) (instruction_t*) = {encode_DPArith, encode_DPLogical, encode_WM, encode_Mul,
-                                                        encode_Branch, encode_SDT, encode_Directive};
-        return encodeFuncs[instr->type](instr);
-    }
 }

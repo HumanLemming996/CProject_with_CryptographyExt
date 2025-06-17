@@ -17,7 +17,6 @@
 #define FIRST_26_BITS 0x03FFFFFF
 
 typedef enum {
-    DATA_PROCESSING,
     ARITHMETIC,
     LOGICAL,
     WIDE_MOVE,
