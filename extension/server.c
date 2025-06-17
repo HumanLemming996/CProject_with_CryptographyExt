@@ -1,3 +1,4 @@
+
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +19,7 @@
 // 7 - to do: implement multithreading by pthreads to allow for each thread
 //            to process each connected client
 
+volatile sig_atomic_t ukey_flag = 0;
 
 typedef struct {
   int socket_fd;
@@ -30,6 +32,7 @@ static client_t *clients[MAX_CLIENTS];
 static pthread_mutex_t clients_mutex = PTHREAD_MUTEX_INITIALIZER;
 static int client_count = 0;
 static int client_id_counter = 0;
+static int server_socket_fd = socket(AF_INET, SOCK_STREAM, 0);
 
 
 void add_client(client_t *client) {
@@ -45,7 +48,6 @@ void add_client(client_t *client) {
 
   pthread_mutex_unlock(&clients_mutex);
 }
-
 
 void remove_client(int id) {
   pthread_mutex_lock(&clients_mutex);
@@ -67,10 +69,21 @@ void broadcast_message(char *message, int sender_id) {
 
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (clients[i] && clients[i]->id != sender_id) {
-      ssize_t sent = write(clients[i]->socket_fd, message, MAX_MSG_LEN);
+      ssize_t sent = write(clients[i]->socket_fd, message, strlen(message));
     }
   }
 
+  pthread_mutex_unlock(&clients_mutex);
+}
+
+void forward_to_client(int target_id, const char *message) {
+  pthread_mutex_lock(&clients_mutex);
+  for (int i = 0; i < MAX_CLIENTS; i++) {
+    if (clients[i] && clients[i]->id == target_id) {
+      write(clients[i]->socket_fd, message, strlen(message));
+      break;
+    }
+  }
   pthread_mutex_unlock(&clients_mutex);
 }
 
@@ -89,7 +102,7 @@ void *handle_client(void *arg) {
 
   while(1) {
     memset(message, 0, MAX_MSG_LEN);
-    ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN);
+    ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN - 1);
 
     if (received <= 0) {
       printf("Client %d disconnected\n", client->id);
@@ -98,9 +111,15 @@ void *handle_client(void *arg) {
 
     message[strcspn(message, "\n")] = '\0';
 
-    if (strncmp(message, "exit", 4) == 0) {
+    if (strncmp(message, "EXIT", 4) == 0) {
       printf("Client %d requested to disconnect\n", client->id);
       break;
+    } else if (strncmp(message, "GET_PUBKEY:", 11) == 0) {
+      int target_id = atoi(message + 11);
+      char forward[64];
+      snprintf(forward, sizeof(forward), "PUBKEY_REQUEST_FROM:%d\n", sender_id);
+      forward_to_client(target_id, forward);
+      continue;
     }
 
     snprintf(broadcast_buffer, sizeof(broadcast_buffer),
@@ -119,27 +138,38 @@ void *handle_client(void *arg) {
   close(client->socket_fd);
 
   remove_client(client->id);
+  // ukey_flag = 0;
+  // universal_key_handshake();
+  close(server_socket_fd);
 
   free(client);
 
   return NULL;
 }
 
+bool universal_key_handshake(int first_user) {
+  if (first_user < 0 || clients[first_user] == NULL) {
+    fprintf(stderr, "Handshake error: Invalid first user\n");
+    return 0;
+  }
+
+  int initiator_fd = clients[first_user]->socket_fd;
+  write(initiator_fd, "GEN_UKEY", strlen("GEN_UKEY"));
+
+}
 
 int main() {
   // initialising thread and mutex
   pthread_t thread;
-  pthread_mutex_init(&clients_mutex, NULL);
+  pthread_mutex_init(&mutex, NULL);
 
   // first create an ipv4 tcp socket
-  int server_socket_fd = socket(AF_INET, SOCK_STREAM, 0);
+
   assert(server_socket_fd >= 0);
 
   // then populate the server address through the sockaddr_in struct
   // port 15000 arbitrarily chosen as the port for communication for this ap
   struct sockaddr_in server_address, client_address;
-  int opt = 1;
-  setsockopt(server_socket_fd, SOL_SOCKET, SO_REUSEADDR | SO_REUSEPORT, &opt,sizeof(opt));
   server_address.sin_port = htons(PORT); // convert port from little endian to big endian
   server_address.sin_family = AF_INET;
   // accept any inbound connections
@@ -157,28 +187,47 @@ int main() {
 
   while (1) {
     // gather information about the client address and then accept
-    socklen_t client_address_size = sizeof(client_address);
-    int client_socket_fd = accept(server_socket_fd, (struct sockaddr *) &client_address, &client_address_size);
-    assert(client_socket_fd >= 0);
 
-    // adding the client to the list of known clients
-    client_t *client = (client_t*)malloc(sizeof(client_t));
-    assert(client!= NULL);
-    client->socket_fd = client_socket_fd;
-    client->address = client_address;
-    client->id = client_id_counter++;
-    add_client(client);
+    if (!ukey_flag && client_count > 0) {
+      int first_user = -1;
+      for (int i = 0; i < MAX_CLIENTS; i++) {
+        if (clients[i]) {
+          first_user = i;
+          break;
+        }
+      }
+      broadcast_message("HOLD", -1);
+      if (universal_key_handshake(first_user)) {
+        broadcast_message("UNHOLD", -1);
+      } else {
+        close(server_socket_fd);
+      }
 
+      socklen_t client_address_size = sizeof(client_address);
+      int client_socket_fd = accept(server_socket_fd, (struct sockaddr *) &client_address, &client_address_size);
+      assert(client_socket_fd >= 0);
 
-    // create a thread to handle the client
-    pthread_create(&thread, NULL, handle_client, client);
+      // adding the client to the list of known clients
+      client_t *client = (client_t*)malloc(sizeof(client_t));
+      assert(client!= NULL);
+      client->socket_fd = client_socket_fd;
+      client->address = client_address;
+      client->id = client_id_counter++;
+      add_client(client);
 
-    // detach thread so it gets automatically destroyed when client leaves
-    pthread_detach(thread);
+      // create a thread to handle the client
+      pthread_create(&thread, NULL, handle_client, &client_socket_fd);
 
-    printf("new client ip: %s\n", inet_ntoa(client_address.sin_addr));
+      // detach thread so it gets automatically destroyed when client leaves
+      pthread_detach(thread);
+
+      printf("new client ip: %s\n", inet_ntoa(client_address.sin_addr));
+    }
+
+    // closing the socket
+    close(server_socket_fd);
   }
-
-  // closing the socket
-  close(server_socket_fd);
 }
+
+
+

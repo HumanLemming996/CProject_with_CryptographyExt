@@ -8,6 +8,8 @@
 #include <unistd.h>
 #include <pthread/pthread.h>
 #include "chat_utilities.h"
+#include "vectors.h"
+#include "vectors.c"
 
 // 1 - create a socket using socket()
 // 2 - populate the fields in sockaddr_in to represent the server address
@@ -16,7 +18,101 @@
 // 5 - to do: implement multithreading by pthreads to allow the client to
 //            simultaneously listen to server broadcasts and send messages
 
-static int terminate = 0;
+volatile sig_atomic_t input_hold = 1;
+
+uint16_t* serializePrivateKey(Secret s) {
+  uint16_t dim = s->dim;
+  int size = 1 + dim;
+  uint16_t* binary = malloc(size * sizeof(uint16_t));
+
+  binary[0] = dim;
+  for (int i = 0; i < dim; i++) {
+    binary[i + 1] = s->data[i];
+  }
+
+  return binary;
+}
+
+Secret deserializePrivateKey(uint16_t* binary) {
+  uint16_t dim = binary[0];
+  Secret s = makeEmptyVector(dim);
+
+  for (int i = 0; i < dim; i++) {
+    s->data[i] = binary[i + 1];
+  }
+
+  free(binary);
+  return s;
+}
+
+uint16_t* serializePublicKey(keyPair* pair) {
+  int matrixElements = pair->A->nrows * pair->A->ncols;
+  int size = 3 + matrixElements + pair->b->dim; // nrows + ncols + dim + matrix data + vector data
+
+  uint16_t* binary = malloc(size * sizeof(uint16_t));
+  int idx = 0;
+
+  binary[idx++] = pair->A->nrows;
+  binary[idx++] = pair->A->ncols;
+
+  for (int col = 0; col < pair->A->ncols; col++) {
+    for (int row = 0; row < pair->A->nrows; row++) {
+      binary[idx++] = pair->A->columns[col]->data[row];
+    }
+  }
+
+  binary[idx++] = pair->b->dim;
+
+  for (int i = 0; i < pair->b->dim; i++) {
+    binary[idx++] = pair->b->data[i];
+  }
+
+  return binary;
+}
+
+keyPair* deserializePublicKey(uint16_t* binary) {
+  int idx = 0;
+
+  uint16_t nrows = binary[idx++];
+  uint16_t ncols = binary[idx++];
+
+  Matrix* A = createMatrix(nrows, ncols);
+  for (int col = 0; col < ncols; col++) {
+    for (int row = 0; row < nrows; row++) {
+      A->columns[col]->data[row] = binary[idx++];
+    }
+  }
+
+  uint16_t dim = binary[idx++];
+
+  Vector* b = makeEmptyVector(dim);
+  for (int i = 0; i < dim; i++) {
+    b->data[i] = binary[idx++];
+  }
+
+  keyPair* pair = malloc(sizeof(keyPair));
+  pair->A = A;
+  pair->b = b;
+
+  free(binary);
+  return pair;
+}
+
+Secret s;
+Matrix *A;
+keyPair *pair;
+
+uint16_t* private_key;
+uint16_t* public_key;
+
+void generateKeys() {
+  Secret s = genSecret(256);
+  Matrix *A = genPublicMatrix(256, 256);
+  keyPair *pair = genKeyPair(A, s);
+
+  uint16_t* private_key = serializePrivateKey(s);
+  uint16_t* public_key = serializePublicKey(pair);
+}
 
 void *read_messages(void *arg) {
   int socket_fd = *(int *)arg;
@@ -25,12 +121,20 @@ void *read_messages(void *arg) {
   char message[MAX_MSG_LEN] = "\0";
 
   while (1) {
+    bzero(message, MAX_MSG_LEN);
     read(socket_fd, message, MAX_MSG_LEN);
-    printf("%s", message);
 
-    if (terminate) {
-      break;
+    if (strncmp("HOLD", message, 4) == 0) {
+      input_hold = 1;
+      printf("[🔒 Key handshake in progress... input disabled]\n");
+    } else if (strncmp("UNHOLD", message, 6) == 0) {
+      input_hold = 0;
+      printf("[🔓 Key handshake complete. You may now chat.]\n");
+    } else if (strncmp(message, "CREATE_KEY", 10) == 0) {
+      generateKeys();
+      // send_public_key(socket_fd, my_id, &my_temp_pair);
     }
+    printf("%s", message);
   }
   return NULL;
 }
@@ -41,14 +145,12 @@ void *write_messages(void* arg) {
   char message[MAX_MSG_LEN] = "\0";
 
   while (1) {
-    fgets(message, MAX_MSG_LEN, stdin);
-
-    write(socket_fd, message, MAX_MSG_LEN);
-
-    if (strncmp(message, "exit", 4) == 0) {
-      terminate = 1;
-      break;
+    if (input_hold) {
+      usleep(100000);
+      continue;
     }
+    fgets(message, sizeof(message), stdin);
+    write(socket_fd, message, MAX_MSG_LEN);
   }
   return NULL;
 }
@@ -72,6 +174,7 @@ int main() {
   inet_pton(AF_INET, LOCALHOST, &server_address.sin_addr);
 
   // now connect to the server
+  generateKeys();
   int connection = connect(socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
   assert(connection >= 0);
 
@@ -83,4 +186,6 @@ int main() {
 
   // closing connection
   close(socket_fd);
+  bzero(private_key, sizeof(private_key));
+  bzero(public_key, sizeof(public_key));
 }
