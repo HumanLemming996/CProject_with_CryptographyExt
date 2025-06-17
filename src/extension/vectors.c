@@ -80,6 +80,7 @@ void printVector(Vector *v) {
     printf("%d, ", v->data[i]);
   }
   printf("%d]^T\n", v->data[v->dim - 1]);
+  printf("dim of vector: %d", v->dim);
 }
 
 Vector *subVectors(Vector *v1, Vector *v2) {
@@ -417,7 +418,7 @@ char *decryptBatch(CipherBatch *cipher, Secret s) {
   return str;
 }
 
-uint16_t *serialiseBatch(CipherBatch *batch) {
+uint16_t *serializeBatch(CipherBatch *batch) {
   uint16_t numBits = batch->numBits;
   uint16_t dim = batch->u->dim;
   int size = 2 + dim + numBits;
@@ -437,9 +438,11 @@ uint16_t *serialiseBatch(CipherBatch *batch) {
 
 CipherBatch *deserializeBatch(uint16_t *binary) {
   uint16_t dim = binary[0];
+  printf("Deserialise dim: %d", dim);
   uint16_t numBits = binary[dim+1];
   CipherBatch *batch = malloc(sizeof(CipherBatch));
   batch->u->data = malloc(dim * sizeof(int));
+  batch->u->dim = dim;
   batch->v = malloc(numBits * sizeof(int));
   batch->numBits = numBits;
   for (int i = 0; i < dim; i++) {
@@ -641,6 +644,72 @@ void encryptingBit1Test(void) {
   encryptingBitXTest(1);
 }
 
+void printCipherBatch(CipherBatch *c) {
+  printf("u:    ");
+  printVector(c->u);
+  printf("\n");
+  printf("v:    ");
+  for (int i = 0; i < c->numBits - 1; i++) {
+    printf("%d, ", c->v[i]);
+  }
+  printf("%d", c->v[c->numBits - 1]);
+  printf("\n");
+  printf("numBits: %d\n", c->numBits);
+}
+
+
+int equalVector(Vector *v1, Vector *v2) {
+  if (v1->dim != v2->dim) {
+    return 0;
+  }
+  for (int i = 0; i < v1->dim; i++) {
+    if (v1->data[i] != v2->data[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+int equalCipherBatch(CipherBatch *c1, CipherBatch *c2) {
+  if (equalVector(c1->u, c2->u) && (c1->v == c2->v) && (c1->numBits == c2->numBits)) {
+    return 1;
+  }
+  return 0;
+}
+
+void serialisationTest(char * str) {
+  numTests++;
+  int correct = 0;
+  for (int i = 0; i < 5; i++) {
+    Secret s = genSecret(20);
+    Matrix *A = genPublicMatrix(20, 20);
+    keyPair *pair = genKeyPair(A, s); // (A, b)
+    CipherBatch *cipher = encryptBatch(str, pair);
+    uint16_t *binary = serializeBatch(cipher);
+    printf("\ncipher\n");
+    printCipherBatch(cipher);
+    CipherBatch *cipher2 = deserializeBatch(binary);
+    printf("\ncipher2\n");
+    printCipherBatch(cipher2);
+    if (equalCipherBatch(cipher, cipher2)) {
+      correct++;
+    }
+    // freeCipherBatch(cipher);
+    // freeCipherBatch(cipher2);
+    // freeKeyPair(pair);
+    // freeMatrix(A);
+    // freeVector(s);
+  }
+  if (correct == 5) {
+    passed++;
+    printf("OK: serialisation\n");
+  } else {
+    failed++;
+    printf("FAILED: serialisation\n");
+  }
+}
+
+
 void summary(void) {
   printf("\n--------------------------------\n");
   printf("Number of tests: %d\n", numTests);
@@ -746,4 +815,5 @@ int main() {
   freeKeyPair(pair2);
   freeVector(s2);
   freeMatrix(A2);
+  serialisationTest("serialisationTest");
 }
