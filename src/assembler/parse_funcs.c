@@ -154,6 +154,7 @@ void parseInstruction(char *line, instruction_t *instr) {
             char *op2_str = strtok(NULL, ",");
             if (op2_str != NULL && strchr(op2_str, ']') != NULL) {
                 char combined[128];
+                combined[0] = '\0';
                 strcat(combined, operand);
                 strcat(combined, ",");
                 strcat(combined, op2_str);
