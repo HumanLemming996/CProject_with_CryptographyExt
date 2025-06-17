@@ -34,7 +34,7 @@ assemble
 *.toc
 
 *.idea/
-emulate.dSYM/
+*.dSYM/
 CMakeLists.txt
 .cbuild
 /cmake-build-debug/

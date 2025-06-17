@@ -6,7 +6,7 @@
 #include <arpa/inet.h>
 #include <string.h>
 #include <unistd.h>
-#include <pthread/pthread.h>
+#include <pthread.h>
 #include "chat_utilities.h"
 
 // 1 - create a socket using socket()
