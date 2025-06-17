@@ -229,18 +229,6 @@ uint32_t encode_DPLogical(instruction_t *instr) {
     return encoding;
 }
 
-uint32_t getLabelAddress(char *labelName) {
-	for (int i = 0; i < label_count; i++) {
-		label_t label = labels[i];
-		if (strcmp(label.name, labelName) == 0) {
-			return label.address;
-		}
-	}
-	fprintf(stderr, "Error: Label not found\n");
-	exit(EXIT_FAILURE);
-}
-
-
 uint32_t encode_SDT(instruction_t *instr) {
     uint32_t encoding = 0;
     uint8_t sf = instr->operands[0].value.reg_info.sf;
@@ -334,14 +322,14 @@ uint32_t encode_SDT(instruction_t *instr) {
 uint32_t encode_Branch(instruction_t *instr) {
     uint32_t encoding = 0;
     if (strcmp(instr->mnemonic, "b") == 0) {
-        encoding |= 0x14000000; //encode bits 26-21
-        //encode simm26
+        encoding |= 0x14000000; // encode bits 26-21
+        // encode simm26
         if (instr->operand_count >= 1 && instr->operands[0].type == IMMEDIATE) {
             uint32_t offset = instr->operands[0].value.imm / 4;
             encoding |= (offset & FIRST_26_BITS);
         } else if (instr->operand_count >= 1 && instr->operands[0].type == LABEL) {
-            label_t label = labels[findLabel(instr->operands[0].value.label)];
-            int32_t offset = ((int32_t) label.address - (int32_t) instr->address) / 4;
+            uint32_t address = getLabelAddress(instr->operands[0].value.label);
+            int32_t offset = ((int32_t) address - (int32_t) instr->address) / 4;
             encoding |= (offset & FIRST_26_BITS);
         } else {
             fprintf(stderr, "Expected literal value for 'b' instruction\n");
@@ -350,7 +338,7 @@ uint32_t encode_Branch(instruction_t *instr) {
         }
     } else if (strcmp(instr->mnemonic, "br") == 0) {
         encoding |= 0xd61F0000; // encode bits 10-31
-        //encode xn
+        // encode xn
         if (instr->operand_count >= 1 && instr->operands[0].type == REGISTER) {
             encoding |= instr->operands[0].value.reg_info.reg_num << 5;
         } else {
@@ -360,7 +348,7 @@ uint32_t encode_Branch(instruction_t *instr) {
     } else if (strncmp(instr->mnemonic, "b.", 2) == 0){
         encoding |= 0x54000000; //encode bits 24-31
         char *cond = instr->mnemonic + 2;
-        //encode condition bits 0-3
+        // encode condition bits 0-3
         if (strncmp(cond, "eq", 2) == 0) {
             encoding |= 0x0;
         } else if (strncmp(cond, "ne", 2) == 0) {
@@ -379,13 +367,13 @@ uint32_t encode_Branch(instruction_t *instr) {
             fprintf(stderr, "Unknown branch condition\n");
 		    exit(EXIT_FAILURE);
         }
-        //encode simm19
+        // encode simm19
         if (instr->operand_count >= 1 && instr->operands[0].type == IMMEDIATE) {
             uint32_t offset = instr->operands[0].value.imm / 4;
             encoding |= (offset & FIRST_19_BITS) << 5;
         } else if (instr->operand_count >= 1 && instr->operands[0].type == LABEL) {
-            label_t label = labels[findLabel(instr->operands[0].value.label)];
-            int32_t offset = ((int32_t) label.address - (int32_t) instr->address) / 4;
+            uint32_t address = getLabelAddress(instr->operands[0].value.label);
+            int32_t offset = ((int32_t) address - (int32_t) instr->address) / 4;
             encoding |= (offset & FIRST_19_BITS) << 5;
         } else {
             fprintf(stderr, "Expected literal value for 'b.' instruction\n");

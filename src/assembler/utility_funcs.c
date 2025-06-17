@@ -1,5 +1,8 @@
 
 #include "utility_funcs.h"
+
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "definitions.h"
 
@@ -70,11 +73,13 @@ instr_type_t decodeGroup(char *mnemonic) {
     }
 }
 
-int findLabel(char *name) {
-    for (int i = 0; i <label_count; i++) {
-        if (strcmp(labels[i].name, name) == 0) {
-            return i;
+uint32_t getLabelAddress(char *labelName) {
+    for (int i = 0; i < label_count; i++) {
+        label_t label = labels[i];
+        if (strcmp(label.name, labelName) == 0) {
+            return label.address;
         }
     }
-    return -1;
+    fprintf(stderr, "Error: Label not found\n");
+    exit(EXIT_FAILURE);
 }
