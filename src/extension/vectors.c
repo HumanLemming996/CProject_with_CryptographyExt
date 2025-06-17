@@ -175,7 +175,7 @@ Vector *genNoiseVector(int dim) {
   return res;
 }
 
-int q = 599;
+int q = 1013;
 
 // Generate secret vector s
 Secret genSecret(int dim) {
@@ -291,6 +291,12 @@ void freeCipherStr(Cipher ***ciphStr) {
   }
 }
 
+void freeCipherBatch(CipherBatch *c) {
+  freeVector(c->u);
+  free(c->v);
+  free(c);
+}
+
 void freeKeyPair(keyPair *pair) {
   freeMatrix(pair->A);
   freeVector(pair->b);
@@ -344,8 +350,8 @@ char *decryptStr(Cipher ***cipher, Secret s) {
   return res;
 }
 
-int batchCharSize = 16;
-int batchSize = 128;
+const int batchCharSize = 32;
+const int batchSize = batchCharSize * 8;
 
 // after 128 bits, new x is generated
 CipherBatch *encryptBatch(char *str, keyPair *pair) {
@@ -395,6 +401,40 @@ char *decryptBatch(CipherBatch *cipher, Secret s) {
   return str;
 }
 
+uint16_t *serialiseBatch(CipherBatch *batch) {
+  uint16_t numBits = batch->numBits;
+  uint16_t dim = batch->u->dim;
+  int size = 2 + dim + numBits;
+  uint16_t *binary = malloc(size * sizeof(uint16_t));
+  assert(binary != NULL);
+  binary[0] = dim;
+  for (int i = 0; i < dim; i++) {
+    binary[i+1] = batch->u->data[i];
+  }
+  binary[dim+1] = numBits;
+  for (int i = 0; i < numBits; i++) {
+    binary[dim + 2 + i] = batch->v[i];
+  }
+  freeCipherBatch(batch);
+  return binary;
+}
+
+CipherBatch *deserializeBatch(uint16_t *binary) {
+  uint16_t dim = binary[0];
+  uint16_t numBits = binary[dim+1];
+  CipherBatch *batch = malloc(sizeof(CipherBatch));
+  batch->u->data = malloc(dim * sizeof(int));
+  batch->v = malloc(numBits * sizeof(int));
+  batch->numBits = numBits;
+  for (int i = 0; i < dim; i++) {
+    batch->u->data[i] = binary[i+1];
+  }
+  for (int i = 0; i < numBits; i++) {
+    batch->v[i] = binary[dim + 2 + i];
+  }
+  free(binary);
+  return batch;
+}
 
 // TODO: Testing -----------------------------------
 
@@ -609,30 +649,60 @@ void printCipherStr(Cipher ***cipher) {
   }
 }
 
+// int main() {
+//
+//   srand(time(NULL));
+//   dotTest();
+//   addTest();
+//   subTest();
+//   vecModTest();
+//   matrixModTest();
+//   transposeDimTest();
+//   transposeTest();
+//   encryptingBit1Test();
+//   encryptingBit0Test();
+//   summary();
+//
+//   clock_t start = clock();
+//   Secret s = genSecret(256);
+//   Matrix *A = genPublicMatrix(256, 256);
+//   keyPair *pair = genKeyPair(A, s); // (A, b)
+//   // Cipher **cipher = encryptChar('H', pair);
+//   // char result = decryptChar(cipher, s);
+//   // printf("Char: %c\n\n", result);
+//
+//   Cipher ***ciph = encryptStr("Hello, my name is Anish!", pair);
+//   //printCipherStr(ciph);
+//   char *res = decryptStr(ciph, s);
+//   printf("Word: %s\n\n", res);
+//   free(res);
+//   clock_t end = clock();
+//
+//   double cpu_time_used = ((double) (end - start)) / CLOCKS_PER_SEC;
+//   printf("Time taken: %f seconds\n", cpu_time_used);
+//
+//   clock_t start2 = clock();
+//
+//   CipherBatch *cipher = encryptBatch("Hello, my name is Anish!", pair);
+//   char *result = decryptBatch(cipher, s);
+//   printf("Word 2: %s\n\n", result);
+//
+//   clock_t end2 = clock();
+//   double time2 = ((double) (end2 - start2)) / CLOCKS_PER_SEC;
+//   printf("Time taken: %f seconds\n", time2);
+//   freeCipherStr(ciph);
+//   freeKeyPair(pair);
+//   freeVector(s);
+//   freeMatrix(A);
+// }
+
 int main() {
-
-  srand(time(NULL));
-  dotTest();
-  addTest();
-  subTest();
-  vecModTest();
-  matrixModTest();
-  transposeDimTest();
-  transposeTest();
-  encryptingBit1Test();
-  encryptingBit0Test();
-  summary();
-
   clock_t start = clock();
   Secret s = genSecret(256);
   Matrix *A = genPublicMatrix(256, 256);
   keyPair *pair = genKeyPair(A, s); // (A, b)
-  // Cipher **cipher = encryptChar('H', pair);
-  // char result = decryptChar(cipher, s);
-  // printf("Char: %c\n\n", result);
 
-  Cipher ***ciph = encryptStr("Hello, my name is Anish!", pair);
-  //printCipherStr(ciph);
+  Cipher ***ciph = encryptStr("bleh bleh nleh hello and whatnot", pair);
   char *res = decryptStr(ciph, s);
   printf("Word: %s\n\n", res);
   free(res);
@@ -641,18 +711,23 @@ int main() {
   double cpu_time_used = ((double) (end - start)) / CLOCKS_PER_SEC;
   printf("Time taken: %f seconds\n", cpu_time_used);
 
-  clock_t start2 = clock();
+  freeCipherStr(ciph);
+  freeKeyPair(pair);
+  freeVector(s);
+  freeMatrix(A);
 
-  CipherBatch *cipher = encryptBatch("Helloooooo", pair);
-  char *result = decryptBatch(cipher, s);
+  clock_t start2 = clock();
+  Secret s2 = genSecret(256);
+  Matrix *A2 = genPublicMatrix(256, 256);
+  keyPair *pair2 = genKeyPair(A2, s2); // (A, b)
+  CipherBatch *cipher = encryptBatch("bleh bleh", pair2);
+  char *result = decryptBatch(cipher, s2);
   printf("Word 2: %s\n\n", result);
 
   clock_t end2 = clock();
   double time2 = ((double) (end2 - start2)) / CLOCKS_PER_SEC;
   printf("Time taken: %f seconds\n", time2);
-  freeCipherStr(ciph);
-  freeKeyPair(pair);
-  freeVector(s);
-  freeMatrix(A);
+  freeKeyPair(pair2);
+  freeVector(s2);
+  freeMatrix(A2);
 }
-
