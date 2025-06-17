@@ -6,7 +6,9 @@
 #include <string.h>
 #include "definitions.h"
 
-
+/*
+ * Takes a string and will remove all whitespace charaters from it
+ */
 void removeWhitespace(char *str) {
     int start = 0;
     int end = strlen(str) - 1;
@@ -24,6 +26,9 @@ void removeWhitespace(char *str) {
     str[end - start + 1] = '\0';
 }
 
+/*
+ * Takes in a string and will return a pointer to the next non-whitespace character
+ */
 char *skipWhitespace(char *str) {
     while (*str == ' ' || *str == '\n') {
         str++;
@@ -31,6 +36,9 @@ char *skipWhitespace(char *str) {
     return str;
 }
 
+/*
+ * Returns the enum type of instruction based off of the mnemonic
+ */
 instr_type_t decodeGroup(char *mnemonic) {
     // ARITH
     if (strcmp(mnemonic, "add") == 0 || strcmp(mnemonic, "adds") == 0 ||
@@ -73,6 +81,9 @@ instr_type_t decodeGroup(char *mnemonic) {
     }
 }
 
+/*
+ * Returns the address associated with provided label
+ */
 uint32_t getLabelAddress(char *labelName) {
     for (int i = 0; i < label_count; i++) {
         label_t label = labels[i];

@@ -59,7 +59,7 @@ void firstPass (FILE *input_file) {
 }
 
 /*
- * Iterate over instructions array and encodes each instruction using information from struct
+ * Iterates over instructions array and encodes each instruction using information from struct
  * Writes encoded binary instruction to the output file
  */
 void secondPass(FILE *output_file) {

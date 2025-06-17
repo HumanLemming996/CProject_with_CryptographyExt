@@ -13,7 +13,7 @@ int64_t parseImmediate(char *str) {
     if (strncmp(str, "0x", 2) == 0) {
         return strtoll(str, NULL, 16);
     } else {
-        return  strtoll(str, NULL, 10);
+        return strtoll(str, NULL, 10);
     }
 }
 
@@ -26,8 +26,11 @@ void parseShift(char *operand_str, operand_t *operand, shift_t type) {
         operand->value.shift.amount = parseImmediate(amount+1);
     }
 }
-
-void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
+/*
+ * Takes in an operand string and will figure out what type of operand it is
+ * and save all relevant information from string into operand struct provided
+ */
+void parseOperand(char *operand_str, operand_t *operand) {
     removeWhitespace(operand_str);
 
     if ((operand_str[0] == 'x' || operand_str[0] == 'w') && (isdigit(operand_str[1]) || operand_str[1] == 'z')) { // Register op
@@ -121,6 +124,9 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
 
 }
 
+/*
+ * Will extract the instruction mnemonic and all associated operands and saves in instruction struct
+ */
 void parseInstruction(char *line, instruction_t *instr) {
     char line_copy[MAX_LINE_LEN];
     strcpy(line_copy, line);
