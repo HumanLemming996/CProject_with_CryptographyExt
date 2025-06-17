@@ -17,44 +17,64 @@ int64_t parseImmediate(char *str) {
     }
 }
 
+void parseShift(char *operand_str, operand_t *operand, shift_t type) {
+    operand->type = SHIFT;
+    char *shift_type = strtok(operand_str, " ");
+    char *amount = strtok(NULL, " ");
+    operand->value.shift.shift_type = type;
+    if (amount[0] == '#') {
+        operand->value.shift.amount = parseImmediate(amount+1);
+    }
+}
+
 void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
     removeWhitespace(operand_str);
 
     if ((operand_str[0] == 'x' || operand_str[0] == 'w') && (isdigit(operand_str[1]) || operand_str[1] == 'z')) { // Register op
         operand->type = REGISTER;
-        // Assume sf as 1 initially, if w reg then set to 0
-        operand->value.reg_info.sf = 1;
+
+        // Set sf
         if (operand_str[0] == 'w') {
             operand->value.reg_info.sf = 0;
+        } else {
+            operand->value.reg_info.sf = 1;
         }
-        int reg_num = strtol(operand_str + 1, NULL, 10);
+
+        // Extract register number
+        int reg_num;
         if (operand_str[1] == 'z') {
             reg_num = 31;
+        } else {
+            reg_num = strtol(operand_str + 1, NULL, 10);
         }
         if (reg_num < 0 || reg_num > 31) {
-            fprintf(stderr, "Invalid register number");
+            fprintf(stderr, "Invalid register number\n");
         } else {
             operand->value.reg_info.reg_num = reg_num;
         }
 
-    } else if (operand_str[0] == '#') { // Immediate op
+    } else if (operand_str[0] == '#') { // Immediate operand
         operand->type = IMMEDIATE;
         operand->value.imm = parseImmediate(operand_str + 1);
-    } else if (operand_str[0] == '[') { //Memory op
+    } else if (operand_str[0] == '[') { // Memory operand
         operand->type = MEMORY;
         char *exclam = strchr(operand_str, '!');
+
         char *end_bracket = strchr(operand_str, ']');
         *end_bracket = '\0';
+
         char *content = operand_str + 1;
         char *comma = strchr(content, ',');
 
         operand->value.memory.isPre = (exclam != NULL);
+
+        // If there is a comma then we know that there is additional register or immediate value to be parsed
         if (comma) {
             *comma = '\0';
             removeWhitespace(content);
             int reg1_num = strtol(content + 1, NULL, 10);
             if (reg1_num < 0 || reg1_num > 30) {
-                fprintf(stderr, "Invalid memory register");
+                fprintf(stderr, "Invalid memory register\n");
             }
             operand->value.memory.reg1 = reg1_num;
 
@@ -68,70 +88,33 @@ void parseOperand(char *operand_str, operand_t *operand) { //INCOMPLETE
                 int reg2_num = strtol(arg2_str + 1, NULL, 10);
                 operand->value.memory.reg2 = reg2_num;
                 if (reg2_num < 0 || reg2_num > 30) {
-                    fprintf(stderr, "Invalid memory register");
+                    fprintf(stderr, "Invalid memory register\n");
                 }
                 operand->value.memory.type = TWO_REGISTER;
-
             }
         } else {
             removeWhitespace(content);
             int reg_num = strtol(content+1, NULL, 10);
             if (reg_num < 0 || reg_num > 30) {
-                fprintf(stderr, "Invalid memory register");
+                fprintf(stderr, "Invalid memory register\n");
             }
             operand->value.memory.reg1 = reg_num;
             operand->value.memory.offset = 0;
             operand->value.memory.type = ONE_REGISTER;
         }
     } else if (strncmp(operand_str, "lsl", 3) == 0) { //LSL shift
-        operand->type = SHIFT;
-        char *shift_type = strtok(operand_str, " ");
-        char *amount = strtok(NULL, " ");
-        operand->value.shift.shift_type = LSL;
-        if (amount[0] == '#') {
-            if (strncmp(amount + 1, "0x", 2) == 0) {
-                operand->value.shift.amount = strtol(amount + 1, NULL, 16);
-            } else {
-                operand->value.shift.amount = strtol(amount + 1, NULL, 10);
-            }
-        }
-    } else if (strncmp(operand_str, "lsr", 3) == 0) { //LSL shift
-        operand->type = SHIFT;
-        char *shift_type = strtok(operand_str, " ");
-        char *amount = strtok(NULL, " ");
-        operand->value.shift.shift_type = LSR;
-        if (amount[0] == '#') {
-            if (strncmp(amount + 1, "0x", 2) == 0) {
-                operand->value.shift.amount = strtol(amount + 1, NULL, 16);
-            } else {
-                operand->value.shift.amount = strtol(amount + 1, NULL, 10);
-            }
-        }
-    } else if (strncmp(operand_str, "asr", 3) == 0) { //LSL shift
-        operand->type = SHIFT;
-        char *shift_type = strtok(operand_str, " ");
-        char *amount = strtok(NULL, " ");
-        operand->value.shift.shift_type = ASR;
-        if (amount[0] == '#') {
-            if (strncmp(amount + 1, "0x", 2) == 0) {
-                operand->value.shift.amount = strtol(amount + 1, NULL, 16);
-            } else {
-                operand->value.shift.amount = strtol(amount + 1, NULL, 10);
-            }
-        }
-    } else if (strncmp(operand_str, "ror", 3) == 0) { //LSL shift
-        operand->type = SHIFT;
-        char *shift_type = strtok(operand_str, " ");
-        char *amount = strtok(NULL, " ");
-        operand->value.shift.shift_type = ROR;
-        if (amount[0] == '#') {
-            if (strncmp(amount + 1, "0x", 2) == 0) {
-                operand->value.shift.amount = strtol(amount + 1, NULL, 16);
-            } else {
-                operand->value.shift.amount = strtol(amount + 1, NULL, 10);
-            }
-        }
-    } else { //Label op
+        parseShift(operand_str, operand, LSL);
+
+    } else if (strncmp(operand_str, "lsr", 3) == 0) { //LSR shift
+        parseShift(operand_str, operand, LSR);
+
+    } else if (strncmp(operand_str, "asr", 3) == 0) { //ASR shift
+        parseShift(operand_str, operand, ASR);
+
+    } else if (strncmp(operand_str, "ror", 3) == 0) { //ROR shift
+        parseShift(operand_str, operand, ROR);
+
+    } else { //Label operand
         operand->type = LABEL;
         strcpy(operand->value.label, operand_str);
     }
@@ -161,6 +144,7 @@ void parseInstruction(char *line, instruction_t *instr) {
     while (operand != NULL) {
         removeWhitespace(operand);
         if (operand[0] == '[') {
+            // Since we are tokenising on commas we need to recombine any operands of the form [op1, op2]
             char *op2_str = strtok(NULL, ",");
             if (op2_str != NULL && strchr(op2_str, ']') != NULL) {
                 char combined[128];
@@ -184,6 +168,5 @@ void parseInstruction(char *line, instruction_t *instr) {
             instr->operand_count++;
             operand = strtok(NULL, ",");
         }
-
     }
 }
