@@ -24,13 +24,13 @@ INCLUDES = -Iemulator -Iassembler
 
 .PHONY: all clean
 
-all: emulate assembler
+all: emulate assemble
 
 emulate: $(EMULATOR_OBJ)
 	$(CC) $(CFLAGS) $(EMULATOR_OBJ) -o emulate
 
-assembler: $(ASSEMBLER_OBJ)
-	$(CC) $(CFLAGS) $(ASSEMBLER_OBJ) -o assembler
+assemble: $(ASSEMBLER_OBJ)
+	$(CC) $(CFLAGS) $(ASSEMBLER_OBJ) -o assemble
 
 %.o: %.c
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
