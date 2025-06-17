@@ -19,7 +19,7 @@ int64_t parseImmediate(char *str) {
 
 void parseShift(char *operand_str, operand_t *operand, shift_t type) {
     operand->type = SHIFT;
-    char *shift_type = strtok(operand_str, " ");
+    strtok(operand_str, " ");
     char *amount = strtok(NULL, " ");
     operand->value.shift.shift_type = type;
     if (amount[0] == '#') {
