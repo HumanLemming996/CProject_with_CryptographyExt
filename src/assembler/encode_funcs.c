@@ -25,7 +25,7 @@ uint32_t encode_DPArith(instruction_t *instr) {
     } else if (strcmp(mns, "subs") == 0 || strcmp(mns, "cmp") == 0 || strcmp(mns, "negs") == 0) {
         opc = 0x3;
     } else {
-        fprintf(stderr, "Unknown DP instruction");
+        fprintf(stderr, "Unknown DP instruction\n");
         exit(EXIT_FAILURE);
     }
     encoding |= opc << 29;
@@ -65,7 +65,7 @@ uint32_t encode_DPArith(instruction_t *instr) {
                         break;
 
                     default: {
-                        fprintf(stderr, "unknown shift type");
+                        fprintf(stderr, "Unknown shift type\n");
                         exit(EXIT_FAILURE);
                     }
                 }
@@ -81,7 +81,7 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 rd = instr->operands[0].value.reg_info.reg_num;
                 rn = instr->operands[1].value.reg_info.reg_num;
             } else {
-                fprintf(stderr, "Unknown DP Instruction");
+                fprintf(stderr, "Unknown DP Instruction\n");
                 exit(EXIT_FAILURE);
             }
 
@@ -123,7 +123,7 @@ uint32_t encode_DPArith(instruction_t *instr) {
                 rd = instr->operands[0].value.reg_info.reg_num;
                 rn = instr->operands[1].value.reg_info.reg_num;
             } else {
-                fprintf(stderr, "Unknown DP Instruction");
+                fprintf(stderr, "Unknown DP Instruction\n");
                 exit(EXIT_FAILURE);
             }
             if (instr->operands[instr->operand_count -1].type == SHIFT) {
@@ -134,8 +134,6 @@ uint32_t encode_DPArith(instruction_t *instr) {
                     sh = 1;
                     imm = instr->operands[instr->operand_count - 2].value.imm;
                 } else {
-                    // fprintf(stderr, "immediate shift can only be 0 or 12");
-                    // exit(EXIT_FAILURE);
                     sh = 0;
                     imm = instr->operands[instr->operand_count - 1].value.imm;
                 }
@@ -152,7 +150,7 @@ uint32_t encode_DPArith(instruction_t *instr) {
             break;
         }
         default:
-            fprintf(stderr, "Unknown DP");
+            fprintf(stderr, "Unknown DP Instruction\n");
             exit(EXIT_FAILURE);
     }
     return encoding;
@@ -245,12 +243,10 @@ uint32_t getLabelAddress(char *labelName) {
 
 uint32_t encode_SDT(instruction_t *instr) {
     uint32_t encoding = 0;
-    operand_t *ops = instr->operands;
-    operand_t op1 = ops[0];
-    operand_t op2 = ops[1];
     uint8_t sf = instr->operands[0].value.reg_info.sf;
     uint8_t rt = instr->operands[0].value.reg_info.reg_num;
 	uint8_t L = (strcmp(instr->mnemonic, "ldr") == 0) ? 1 : 0;
+    int U = 0;
 	uint8_t isLdLit = (instr->operands[1].type == LABEL || instr->operands[1].type == IMMEDIATE) ? 1 : 0;
 	encoding |= rt;
 	encoding |= ((uint32_t) sf) << 30; // add sf
@@ -264,7 +260,7 @@ uint32_t encode_SDT(instruction_t *instr) {
 		int64_t offset;
 		if (instr->operands[1].type == IMMEDIATE) {
 			// Load literal with #N
-			offset = (int64_t)instr->operands[1].value.imm - (int64_t)instr->address;
+			offset = instr->operands[1].value.imm - (int64_t)instr->address;
 		} else {
 			// Load literal with label
 			char *labelName = instr->operands[1].value.label;
@@ -284,12 +280,10 @@ uint32_t encode_SDT(instruction_t *instr) {
 	uint8_t xn = instr->operands[1].value.memory.reg1;
 	encoding |= ((uint32_t) xn) << 5;
 	encoding |= ((uint32_t) L) << 22;
-    int U = 0;
 
 	switch (instr->operands[1].value.memory.type) {
 		case ONE_REGISTER: {
 			// Logic for Post indexed
-			operand_t op3 = ops[2];
 		    int64_t simm;
 		    if (instr->operand_count == 2 && !instr->operands[1].value.memory.isPre) {
 		        encoding |= 0x1 << 24;
@@ -350,7 +344,9 @@ uint32_t encode_Branch(instruction_t *instr) {
             int32_t offset = ((int32_t) label.address - (int32_t) instr->address) / 4;
             encoding |= (offset & FIRST_26_BITS);
         } else {
-            fprintf(stderr, "Expected literal value for 'b' instruction");
+            fprintf(stderr, "Expected literal value for 'b' instruction\n");
+		    exit(EXIT_FAILURE);
+
         }
     } else if (strcmp(instr->mnemonic, "br") == 0) {
         encoding |= 0xd61F0000; // encode bits 10-31
@@ -358,7 +354,8 @@ uint32_t encode_Branch(instruction_t *instr) {
         if (instr->operand_count >= 1 && instr->operands[0].type == REGISTER) {
             encoding |= instr->operands[0].value.reg_info.reg_num << 5;
         } else {
-            fprintf(stderr, "Expected register for 'br' instruction");
+            fprintf(stderr, "Expected register for 'br' instruction\n");
+		    exit(EXIT_FAILURE);
         }
     } else if (strncmp(instr->mnemonic, "b.", 2) == 0){
         encoding |= 0x54000000; //encode bits 24-31
@@ -379,7 +376,8 @@ uint32_t encode_Branch(instruction_t *instr) {
         } else if (strncmp(cond, "al", 2) == 0) {
             encoding |= 0xe;
         } else {
-            fprintf(stderr, "Unknown branch condition");
+            fprintf(stderr, "Unknown branch condition\n");
+		    exit(EXIT_FAILURE);
         }
         //encode simm19
         if (instr->operand_count >= 1 && instr->operands[0].type == IMMEDIATE) {
@@ -390,10 +388,12 @@ uint32_t encode_Branch(instruction_t *instr) {
             int32_t offset = ((int32_t) label.address - (int32_t) instr->address) / 4;
             encoding |= (offset & FIRST_19_BITS) << 5;
         } else {
-            fprintf(stderr, "Expected literal value for 'b.' instruction");
+            fprintf(stderr, "Expected literal value for 'b.' instruction\n");
+		    exit(EXIT_FAILURE);
         }
     } else {
-        fprintf(stderr, "Unknown branch instruction");
+        fprintf(stderr, "Unknown branch instruction\n");
+        exit(EXIT_FAILURE);
     }
     return encoding;
 }
@@ -407,7 +407,7 @@ uint32_t encode_Mul(instruction_t *instr) {
         int sf = instr->operands[0].value.reg_info.sf;
         encoding |= sf << 31;
     } else {
-        fprintf(stderr, "Register operand missing for move instruction");
+        fprintf(stderr, "Register operand missing for move instruction\n");
     }
 
     if (strcmp(instr->mnemonic, "madd") == 0) {
@@ -423,7 +423,7 @@ uint32_t encode_Mul(instruction_t *instr) {
         encoding |= 0x1 << 15;
         encoding |= (0x1F) << 10;
     } else {
-        fprintf(stderr, "Unknown move instruction");
+        fprintf(stderr, "Unknown move instruction\n");
     }
 
     if (instr->operand_count >= 3 && instr->operands[0].type == REGISTER
@@ -433,7 +433,7 @@ uint32_t encode_Mul(instruction_t *instr) {
         encoding |= (instr->operands[1].value.reg_info.reg_num & 0x1F) << 5;
         encoding |= (instr->operands[0].value.reg_info.reg_num & 0x1F);
     } else {
-        fprintf(stderr, "Register operand missing for move instruction");
+        fprintf(stderr, "Register operand missing for move instruction\n");
     }
 
     return encoding;
@@ -450,7 +450,7 @@ uint32_t encode_WM(instruction_t *instr) {
         encoding |= sf << 31;
         is32bit = sf == 0;
     } else {
-        fprintf(stderr, "Register operand missing for move instruction");
+        fprintf(stderr, "Register operand missing for move instruction\n");
     }
 
     if (strcmp(instr->mnemonic, "movn") == 0) {
@@ -460,20 +460,20 @@ uint32_t encode_WM(instruction_t *instr) {
     } else if (strcmp(instr->mnemonic, "movk") == 0) {
         encoding |= 0x3 << 29; // op = 11 for movk
     } else {
-        fprintf(stderr, "Unknown move instruction");
+        fprintf(stderr, "Unknown move instruction\n");
     }
 
     if (instr->operand_count >= 1 && instr->operands[0].type == REGISTER) {
         encoding |= instr->operands[0].value.reg_info.reg_num & 0x1F;
     } else {
-        fprintf(stderr, "Register operand missing for move instruction");
+        fprintf(stderr, "Register operand missing for move instruction\n");
     }
 
     if (instr->operand_count >= 2 && instr->operands[1].type == IMMEDIATE) {
         const uint16_t imm16 = instr->operands[1].value.imm & 0xFFFF;
         encoding |= imm16 << 5;
     } else {
-        fprintf(stderr, "Immediate operand missing for move instruction");
+        fprintf(stderr, "Immediate operand missing for move instruction\n");
     }
 
     if (instr->operand_count >= 3 && instr->operands[2].type == SHIFT) {
@@ -483,12 +483,9 @@ uint32_t encode_WM(instruction_t *instr) {
         } else if (!is32bit && hw < 4) {
             encoding |= hw << 21;
         } else {
-            fprintf(stderr, "Shift amount too large for move instruction");
+            fprintf(stderr, "Shift amount too large for move instruction\n");
         }
     }
-    // else {
-    //     fprintf(stderr, "Shift operand missing for move instruction");
-    // }
 
     return encoding;
 }
