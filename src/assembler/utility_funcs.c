@@ -79,6 +79,9 @@ instr_type_t decodeGroup(char *mnemonic) {
     if (strcmp(mnemonic, ".int") == 0) {
         return DIRECTIVE;
     }
+
+    fprintf(stderr, "unknown mnemonic");
+    exit(EXIT_FAILURE);
 }
 
 /*
