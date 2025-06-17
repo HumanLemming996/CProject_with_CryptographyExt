@@ -2,14 +2,14 @@
 #ifndef DEFINITIONS_H
 #define DEFINITIONS_H
 
+#include <stdint.h>
+
 #define MAX_LINE_LEN 256
 #define MAX_OPERANDS 4
 #define MAX_LABELS 128
 #define MAX_INSTRUCTIONS 256
 
 #define ZR 31
-
-#include <stdint.h>
 
 // FIRST_BITS
 #define FIRST_5_BITS 0x1F
@@ -54,19 +54,25 @@ typedef struct {
 
     // union containing operand info, regNum, imm_val, label, memory_val
     union {
-        // Added struct for register so that sf can be included
+        //REGISTER operand
         struct {
             int reg_num;
             uint8_t sf;
         } reg_info;
+
+        //IMMEDIATE operand
         int64_t imm;
+
+        //SHIFT operand
         struct {
             int amount;
             shift_t shift_type;
         } shift;
+
+        //LABEL operand
         char label[32];
-        // Added reg2 and isPre for cases such as [reg1, reg2] and [reg1, offset]!
-        // format would provide the type of the memory for the operand, such as [reg], [reg, offset], [reg, reg]
+
+        //MEMORY operand
         struct {
             mem_type type;
             int reg1;
@@ -74,6 +80,7 @@ typedef struct {
             int64_t offset;
             int isPre;
         } memory;
+
     } value;
 } operand_t;
 

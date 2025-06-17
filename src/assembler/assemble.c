@@ -75,7 +75,7 @@ int main(int argc, char **argv) {
 
   FILE *output_file = fopen(argv[2], "wb");
   secondPass(output_file);
-  
+
   fclose(input_file);
   fclose(output_file);
 
