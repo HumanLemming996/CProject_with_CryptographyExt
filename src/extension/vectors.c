@@ -344,28 +344,56 @@ char *decryptStr(Cipher ***cipher, Secret s) {
   return res;
 }
 
+int batchCharSize = 16;
 int batchSize = 128;
 
 // after 128 bits, new x is generated
-// CipherBatch *encryptBatch(char *str, keyPair *pair) {
-//   CipherBatch *batch = malloc(sizeof(CipherBatch));
-//   batch->numBits = strlen(str) * 8 > batchSize ? batchSize : strlen(str) * 8;
-//   Vector *mask = genMask(pair->A->ncols);
-//   Matrix *trans = transpose(pair->A);
-//   batch->u = multMatVec(trans,mask);
-//   vectorMod(batch->u, q);
-//   int vs[batch->numBits];
-//   for (int i = 0; i < batch->numBits; i++) {
-//     int bit = str[i/8] >> ... // finish
-//     vs[i] = dotProduct(pair->b, mask);
-//     vs[i] += bit * (q/2);
-//     vs[i] = (vs[i] + q) % q;
-//   }
-//   batch->v = vs;
-//   freeVector(mask);
-//   freeMatrix(trans);
-//   return batch;
-// }
+CipherBatch *encryptBatch(char *str, keyPair *pair) {
+  CipherBatch *batch = malloc(sizeof(CipherBatch));
+  batch->numBits = strlen(str) * 8 > batchSize ? batchSize : strlen(str) * 8;
+  Vector *mask = genMask(pair->A->ncols);
+  Matrix *trans = transpose(pair->A);
+  batch->u = multMatVec(trans,mask);
+  vectorMod(batch->u, q);
+  int *vs = malloc(batch->numBits * sizeof(int));
+  for (int i = 0; i < batch->numBits; i++) {
+    int byteIdx = i / 8;                       //...
+    int bitIdx = 7 - (i % 8);  // extract MSB first
+    int bit = (str[byteIdx] >> bitIdx) & 1;    //...
+    vs[i] = dotProduct(pair->b, mask);
+    vs[i] += bit * (q/2);
+    vs[i] = (vs[i] + q) % q;
+  }
+  batch->v = vs;
+  freeVector(mask);
+  freeMatrix(trans);
+  return batch;
+}
+
+char *decryptBatch(CipherBatch *cipher, Secret s) {
+  int su = dotProduct(s, cipher->u);
+  int nBits = cipher->numBits;
+  int nChar = nBits / 8;
+  char *str = malloc(sizeof (char) * (nChar + 1));
+  assert(str != NULL);
+  for (int chrId = 0; chrId < nChar; chrId++) {
+    char chr = 0;
+    for (int bit = 0; bit < 8; bit++) {
+      int c = cipher->v[(chrId * 8) + bit] - su;
+      c = ((c % q) + q) % q;
+      uint8_t m;
+      if (q/4 > c || c > 3*q/4) {
+        m = 0;
+      } else {
+        m = 1;
+      }
+      chr |= m << (7-bit);
+    }
+    str[chrId] = chr;
+  }
+  str[nChar] = '\0';
+  return str;
+}
 
 
 // TODO: Testing -----------------------------------
@@ -603,7 +631,7 @@ int main() {
   // char result = decryptChar(cipher, s);
   // printf("Char: %c\n\n", result);
 
-  Cipher ***ciph = encryptStr("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", pair);
+  Cipher ***ciph = encryptStr("Hello, my name is Anish!", pair);
   //printCipherStr(ciph);
   char *res = decryptStr(ciph, s);
   printf("Word: %s\n\n", res);
@@ -612,10 +640,19 @@ int main() {
 
   double cpu_time_used = ((double) (end - start)) / CLOCKS_PER_SEC;
   printf("Time taken: %f seconds\n", cpu_time_used);
+
+  clock_t start2 = clock();
+
+  CipherBatch *cipher = encryptBatch("Helloooooo", pair);
+  char *result = decryptBatch(cipher, s);
+  printf("Word 2: %s\n\n", result);
+
+  clock_t end2 = clock();
+  double time2 = ((double) (end2 - start2)) / CLOCKS_PER_SEC;
+  printf("Time taken: %f seconds\n", time2);
   freeCipherStr(ciph);
+  freeKeyPair(pair);
   freeVector(s);
   freeMatrix(A);
-  free(pair);
-  return 0;
 }
 
