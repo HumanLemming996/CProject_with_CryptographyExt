@@ -26,7 +26,7 @@ void addLabel(char *name, uint32_t address) {
 /*
  * Gets a single line from the source file
  * Checks if line contains colon, if so it is a label and executes label logic
- * Otherwise parses the instruction and save mnemonic and opernads in struct
+ * Otherwise parses the instruction and save mnemonic and operands in struct
  * which is then saved in instructions array
  */
 void firstPass (FILE *input_file) {

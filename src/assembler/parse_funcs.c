@@ -125,7 +125,7 @@ void parseOperand(char *operand_str, operand_t *operand) {
 }
 
 /*
- * Will extract the instruction mnemonic and all associated operands and saves in instruction struct
+ * Extracts the instruction mnemonic and all associated operands which is saved in instruction struct
  */
 void parseInstruction(char *line, instruction_t *instr) {
     char line_copy[MAX_LINE_LEN];
@@ -137,15 +137,15 @@ void parseInstruction(char *line, instruction_t *instr) {
     instr->type = decodeGroup(token);
     instr->operand_count = 0;
 
-
-
     if (instr->type == DIRECTIVE) {
         char *value_str = strtok(NULL, " ");
         operand_t operand;
         operand.type = IMMEDIATE;
         operand.value.imm = parseImmediate(value_str);
         instr->operands[0] = operand;
+        return;
     }
+
     char *operand = strtok(NULL, ",");
     while (operand != NULL) {
         removeWhitespace(operand);

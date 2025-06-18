@@ -1,22 +1,23 @@
 
 #include "utility_funcs.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "definitions.h"
 
 /*
- * Takes a string and will remove all whitespace charaters from it
+ * Takes a string and will remove all whitespace characters from it
  */
 void removeWhitespace(char *str) {
     int start = 0;
     int end = strlen(str) - 1;
-    while (str[start] == ' ' || str[start] == '\n' || str[start] == '\r') {
+    while (isspace(str[start])) {
         start++;
     }
 
-    while (end >= start && (str[end] == ' ' || str[end] == '\n' || str[end] == '\r')) {
+    while (end >= start && isspace(str[end])) {
         end--;
     }
 
@@ -80,7 +81,7 @@ instr_type_t decodeGroup(char *mnemonic) {
         return DIRECTIVE;
     }
 
-    fprintf(stderr, "unknown mnemonic");
+    fprintf(stderr, "Unknown mnemonic\n");
     exit(EXIT_FAILURE);
 }
 

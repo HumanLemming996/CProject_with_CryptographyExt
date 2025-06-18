@@ -482,9 +482,12 @@ uint32_t encode_Directive(instruction_t *instr) {
     return instr->operands[0].value.imm;
 }
 
+/*
+ * Uses the instruction type enum and an array of function pointers to call
+ * the correct instruction-specific encode function
+ */
 uint32_t encode(instruction_t *instr) {
     uint32_t (*encodeFuncs[7]) (instruction_t*) = {encode_DPArith, encode_DPLogical, encode_WM, encode_Mul,
                                                     encode_Branch, encode_SDT, encode_Directive};
     return encodeFuncs[instr->type](instr);
-
 }
