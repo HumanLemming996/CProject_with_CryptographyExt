@@ -99,8 +99,12 @@ void *read_messages(void *arg) {
     CipherBatch *cb = deserializeBatch(sb);
     char *message = decryptBatch(cb, s);
 
-    printf("%s\n", message);
+    if (*message == '\0') {
+      continue;
+    }
 
+    printf("%s\n", message);
+  
     free(message);
     freeCipherBatch(cb);
   }
