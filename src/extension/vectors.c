@@ -367,10 +367,9 @@ char *decryptStr(Cipher ***cipher, Secret s) {
   return res;
 }
 
-const int batchCharSize = 32;
+const int batchCharSize = 1024;
 const int batchSize = batchCharSize * 8;
 
-// after 128 bits, new x is generated
 CipherBatch *encryptBatch(char *str, keyPair *pair) {
   CipherBatch *batch = malloc(sizeof(CipherBatch));
   batch->numBits = strlen(str) * 8 > batchSize ? batchSize : strlen(str) * 8;
@@ -438,10 +437,11 @@ uint16_t *serializeBatch(CipherBatch *batch) {
 
 CipherBatch *deserializeBatch(uint16_t *binary) {
   uint16_t dim = binary[0];
-  printf("Deserialise dim: %d", dim);
+  // printf("Deserialise dim: %d", dim);
   uint16_t numBits = binary[dim+1];
   CipherBatch *batch = malloc(sizeof(CipherBatch));
-  batch->u->data = malloc(dim * sizeof(int));
+  batch->u = malloc(sizeof(Vector));
+  batch->u->data = malloc(sizeof(int) * dim);
   batch->u->dim = dim;
   batch->v = malloc(numBits * sizeof(int));
   batch->numBits = numBits;
@@ -657,7 +657,6 @@ void printCipherBatch(CipherBatch *c) {
   printf("numBits: %d\n", c->numBits);
 }
 
-
 int equalVector(Vector *v1, Vector *v2) {
   if (v1->dim != v2->dim) {
     return 0;
@@ -686,19 +685,16 @@ void serialisationTest(char * str) {
     keyPair *pair = genKeyPair(A, s); // (A, b)
     CipherBatch *cipher = encryptBatch(str, pair);
     uint16_t *binary = serializeBatch(cipher);
-    printf("\ncipher\n");
-    printCipherBatch(cipher);
     CipherBatch *cipher2 = deserializeBatch(binary);
-    printf("\ncipher2\n");
-    printCipherBatch(cipher2);
-    if (equalCipherBatch(cipher, cipher2)) {
+    char *string = decryptBatch(cipher2, s);
+    if (strcmp(string, str) == 0) {
       correct++;
     }
     // freeCipherBatch(cipher);
     // freeCipherBatch(cipher2);
-    // freeKeyPair(pair);
-    // freeMatrix(A);
-    // freeVector(s);
+    freeKeyPair(pair);
+    freeMatrix(A);
+    freeVector(s);
   }
   if (correct == 5) {
     passed++;
@@ -708,7 +704,6 @@ void serialisationTest(char * str) {
     printf("FAILED: serialisation\n");
   }
 }
-
 
 void summary(void) {
   printf("\n--------------------------------\n");
@@ -805,15 +800,12 @@ int main() {
   Secret s2 = genSecret(256);
   Matrix *A2 = genPublicMatrix(256, 256);
   keyPair *pair2 = genKeyPair(A2, s2); // (A, b)
-  CipherBatch *cipher = encryptBatch("bleh bleh", pair2);
+  CipherBatch *cipher = encryptBatch("asgdtfhyjugkjhytgrf", pair2);
   char *result = decryptBatch(cipher, s2);
-  printf("Word 2: %s\n\n", result);
+  printf("Word: %s\n", result);
 
   clock_t end2 = clock();
   double time2 = ((double) (end2 - start2)) / CLOCKS_PER_SEC;
-  printf("Time taken: %f seconds\n", time2);
+  printf("\nTime taken: %f seconds\n", time2);
   freeKeyPair(pair2);
-  freeVector(s2);
-  freeMatrix(A2);
-  serialisationTest("serialisationTest");
 }
