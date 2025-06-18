@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include <pthread.h>
 #include "chat_utilities.h"
+#include "vectors.h"
 
 // 1 - create a socket using socket()
 // 2 - populate the fields in sockaddr_in to represent the server address
@@ -17,16 +18,103 @@
 //            simultaneously listen to server broadcasts and send messages
 
 static int terminate = 0;
+keyPair *keyP;
+Secret s;
+
+keyPair *saveKey() {
+    // Dimensions
+    int nrows = 8;
+    int ncols = 8;
+
+    // Allocate Matrix A
+    Matrix *A = malloc(sizeof(Matrix));
+    A->nrows = nrows;
+    A->ncols = ncols;
+    A->columns = malloc(ncols * sizeof(Vector*));
+
+    // The matrix data as columns of Vectors
+    int matrix_data[8][8] = {
+        {624, 969, 292, 589, 339, 902, 619, 288},
+        {152, 799, 226, 395, 512, 790, 624, 729},
+        {640, 775, 200, 856, 932, 222, 178, 936},
+        {794, 371, 482, 665, 956, 293, 778, 838},
+        {995, 988, 471, 342, 452, 246, 160, 17},
+        {619, 422, 648, 974, 612, 341, 1009, 362},
+        {844, 863, 382, 827, 959, 790, 917, 95},
+        {491, 153, 453, 777, 620, 703, 829, 506}
+    };
+
+    // Allocate each column Vector and fill data
+    for (int j = 0; j < ncols; ++j) {
+        A->columns[j] = malloc(sizeof(Vector));
+        A->columns[j]->dim = nrows;
+        A->columns[j]->data = malloc(nrows * sizeof(int));
+        for (int i = 0; i < nrows; ++i) {
+            A->columns[j]->data[i] = matrix_data[i][j];
+        }
+    }
+
+    // Allocate Vector b
+    Vector *b = malloc(sizeof(Vector));
+    b->dim = 8;
+    b->data = malloc(8 * sizeof(int));
+    int b_data[8] = {41, 233, 256, 162, 935, 529, 335, 994};
+    for (int i = 0; i < 8; ++i) {
+        b->data[i] = b_data[i];
+    }
+
+    // Initialize keyPair
+    keyPair kp;
+    kp.A = A;
+    kp.b = b;
+
+    // Free memory
+    for (int j = 0; j < A->ncols; ++j) {
+        free(A->columns[j]->data);
+        free(A->columns[j]);
+    }
+    free(A->columns);
+    free(A);
+
+    free(b->data);
+    free(b);
+
+    keyP = &kp;
+}
+
+
+Secret saveSecret() {
+  Secret sec = malloc(sizeof(Vector));
+  sec->dim = 8;
+  sec->data[0] = 357;
+  sec->data[1] = 19;
+  sec->data[2] = 74;
+  sec->data[3] = 601;
+  sec->data[4] = 505;
+  sec->data[5] = 481;
+  sec->data[6] = 636;
+  sec->data[7] = 852;
+
+  s = sec;
+}
+
 
 void *read_messages(void *arg) {
   int socket_fd = *(int *)arg;
 
-  // now read broadcasted messages
-  char message[MAX_MSG_LEN] = "\0";
-
   while (1) {
-    read(socket_fd, message, MAX_MSG_LEN);
+    // read(socket_fd, message, MAX_MSG_LEN);
+    // printf("%s", message);
+
+    uint16_t *sb = malloc(sizeof(uint16_t) * MAX_MSG_LEN * 8);
+    recv(socket_fd, &sb, sizeof(uint16_t) * MAX_MSG_LEN * 8, 0);
+
+    CipherBatch *cb = deserializeBatch(sb);
+    char *message = decryptBatch(cb, s);
+
     printf("%s", message);
+    // now read broadcasted messages
+    //char message[MAX_MSG_LEN] = "\0";
 
     if (terminate) {
       break;
@@ -43,12 +131,18 @@ void *write_messages(void* arg) {
   while (1) {
     fgets(message, MAX_MSG_LEN, stdin);
 
-    write(socket_fd, message, MAX_MSG_LEN);
+    CipherBatch *cb = encryptBatch(&message, keyP);
+    uint16_t *sb = serializeBatch(cb);
+    int size = cb->numBits + cb->u->dim +2;
 
-    if (strncmp(message, "exit", 4) == 0) {
-      terminate = 1;
-      break;
-    }
+    send(socket_fd, &sb, sizeof(uint16_t) * size, 0);
+
+    //write(socket_fd, message, MAX_MSG_LEN);
+
+    // if (strncmp(message, "exit", 4) == 0) {
+    //   terminate = 1;
+    //   break;
+    // }
   }
   return NULL;
 }

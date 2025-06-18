@@ -74,6 +74,19 @@ void broadcast_message(char *message, int sender_id) {
   pthread_mutex_unlock(&clients_mutex);
 }
 
+void broadcast_cipher(uint16_t *message, int sender_id) {
+  pthread_mutex_lock(&clients_mutex);
+
+  for (int i = 0; i < MAX_CLIENTS; i++) {
+    if (clients[i] && clients[i]->id != sender_id) {
+      //ssize_t sent = write(clients[i]->socket_fd, message, MAX_MSG_LEN);
+      send(clients[i]->socket_fd, message, sizeof(uint16_t) * MAX_MSG_LEN * 8, 0);
+    }
+  }
+
+  pthread_mutex_unlock(&clients_mutex);
+}
+
 void *handle_client(void *arg) {
   client_t *client = (client_t *) arg;
   char message[MAX_MSG_LEN];
@@ -85,36 +98,45 @@ void *handle_client(void *arg) {
   snprintf(broadcast_buffer, sizeof(broadcast_buffer),
            "Server: Client %d joined the chat\n", client->id);
 
-  broadcast_message(broadcast_buffer, client->id);
+  //broadcast_message(broadcast_buffer, client->id);
 
   while(1) {
-    memset(message, 0, MAX_MSG_LEN);
-    ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN);
-
-    if (received <= 0) {
-      printf("Client %d disconnected\n", client->id);
-      break;
+    //memset(message, 0, MAX_MSG_LEN);
+    //ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN);
+    int size = sizeof(uint16_t) * MAX_MSG_LEN * 8;
+    char *message = malloc(size);
+    uint16_t *received;
+    while (received == NULL) {
+      received = recv(client->socket_fd, message, size, 0);
     }
+    
 
-    message[strcspn(message, "\n")] = '\0';
+    // if (received <= 0) {
+    //   printf("Client %d disconnected\n", client->id);
+    //   break;
+    // }
 
-    if (strncmp(message, "exit", 4) == 0) {
-      printf("Client %d requested to disconnect\n", client->id);
-      break;
-    }
+    //message[strcspn(message, "\n")] = '\0';
 
-    snprintf(broadcast_buffer, sizeof(broadcast_buffer),
-             "Client %d: %s\n", client->id, message);
+    // if (strncmp(message, "exit", 4) == 0) {
+    //   printf("Client %d requested to disconnect\n", client->id);
+    //   break;
+    // }
 
-    printf("Broadcasting: %s", broadcast_buffer);
+    // snprintf(broadcast_buffer, sizeof(broadcast_buffer),
+    //          "Client %d: %s\n", client->id, message);
 
-    broadcast_message(broadcast_buffer, client->id);
+    //printf("Broadcasting: %s", broadcast_buffer);
+
+    broadcast_cipher(received, client->id);
+
+    //broadcast_message(broadcast_buffer, client->id);
   }
 
   snprintf(broadcast_buffer, sizeof(broadcast_buffer),
            "Server: Client %d left the chat\n", client->id);
 
-  broadcast_message(broadcast_buffer, client->id);
+  //broadcast_message(broadcast_buffer, client->id);
 
   close(client->socket_fd);
 
@@ -139,7 +161,7 @@ int main() {
   // port 15000 arbitrarily chosen as the port for communication for this ap
   struct sockaddr_in server_address, client_address;
   int opt = 1;
-  setsockopt(server_socket_fd, SOL_SOCKET, SO_REUSEADDR | SO_REUSEPORT, &opt,sizeof(opt));
+  setsockopt(server_socket_fd, SOL_SOCKET, SO_REUSEADDR, &opt,sizeof(opt));
   server_address.sin_port = htons(PORT); // convert port from little endian to big endian
   server_address.sin_family = AF_INET;
   // accept any inbound connections
