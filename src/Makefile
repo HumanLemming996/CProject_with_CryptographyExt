@@ -9,22 +9,32 @@ EMULATOR_SRC = emulator/emulate.c\
 	emulator/io_funcs.c\
 	emulator/utility_funcs.c
 
+ASSEMBLER_SRC = assembler/assemble.c\
+	assembler/encode_funcs.c\
+	assembler/parse_funcs.c\
+	assembler/utility_funcs.c
+
 EMULATOR_OBJ = $(EMULATOR_SRC:.c=.o)
 
-INCLUDES = -Iemulator
+ASSEMBLER_OBJ = $(ASSEMBLER_SRC:.c=.o)
+
+INCLUDES = -Iemulator -Iassembler
 
 .SUFFIXES: .c .o
 
 .PHONY: all clean
 
-all: emulate
+all: emulate assemble
 
 emulate: $(EMULATOR_OBJ)
 	$(CC) $(CFLAGS) $(EMULATOR_OBJ) -o emulate
+
+assemble: $(ASSEMBLER_OBJ)
+	$(CC) $(CFLAGS) $(ASSEMBLER_OBJ) -o assemble
 
 %.o: %.c
 	$(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
 clean:
-	$(RM) *.o assemble emulate
+	$(RM) emulator/*.o assembler/*.o emulate assemble
 	
