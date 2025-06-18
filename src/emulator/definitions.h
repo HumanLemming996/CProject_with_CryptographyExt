@@ -11,20 +11,19 @@
 #define SP 33
 #define PSTATE 34
 
-// FIRST_BITS
-#define FIRST_8_BITS 0xFF
-#define FIRST_9_BITS 0x1FF
-#define FIRST_19_BITS 0x7FFFF
-
 #define HALT_INSTR 0x8a000000
 
 // bitmasks to retrieve certain bits from the instruction
 #define FIRST_BIT     0x00000001
 #define FIRST_2_BITS  0x00000003
 #define FIRST_3_BITS  0x00000007
+#define FIRST_4_BITS  0X0000000f
 #define FIRST_5_BITS  0x0000001f
+#define FIRST_8_BITS  0xFF
+#define FIRST_9_BITS  0x1FF
 #define FIRST_12_BITS 0x00000fff
 #define FIRST_16_BITS 0x0000ffff
+#define FIRST_19_BITS 0x7FFFF
 #define FIRST_32_BITS 0xffffffff
 #define ALL_64_BITS   0xffffffffffffffff
 
