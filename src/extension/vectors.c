@@ -368,7 +368,7 @@ char *decryptStr(Cipher ***cipher, Secret s) {
 }
 
 const int batchCharSize = 32;
-const int batchSize = batchCharSize * 8;
+const int batchSize = batchCharSize * 16;
 
 // after 128 bits, new x is generated
 CipherBatch *encryptBatch(char *str, keyPair *pair) {
@@ -430,7 +430,7 @@ uint16_t *decryptSingle16(CipherBatch *cipher, Secret s) {
   uint16_t *str = malloc(sizeof (uint16_t) * (nChar));
   assert(str != NULL);
   for (int chrId = 0; chrId < nChar; chrId++) {
-    char chr = 0;
+    uint16_t chr = 0;
     for (int bit = 0; bit < 16; bit++) {
       int c = cipher->v[(chrId * 16) + bit] - su;
       c = ((c % q) + q) % q;
@@ -845,34 +845,34 @@ void printCipherStr(Cipher ***cipher) {
 // }
 
 int main() {
-  clock_t start = clock();
-  Secret s = genSecret(256);
-  Matrix *A = genPublicMatrix(256, 256);
-  keyPair *pair = genKeyPair(A, s); // (A, b)
-
-  Cipher ***ciph = encryptStr("bleh bleh nleh hello and whatnot", pair);
-  char *res = decryptStr(ciph, s);
-  printf("Word: %s\n\n", res);
-  free(res);
-  clock_t end = clock();
-
-  double cpu_time_used = ((double) (end - start)) / CLOCKS_PER_SEC;
-  printf("Time taken: %f seconds\n", cpu_time_used);
-
-  freeCipherStr(ciph);
-  freeKeyPair(pair);
-  freeVector(s);
-  freeMatrix(A);
+  // clock_t start = clock();
+  // Secret s = genSecret(256);
+  // Matrix *A = genPublicMatrix(256, 256);
+  // keyPair *pair = genKeyPair(A, s); // (A, b)
+  //
+  // Cipher ***ciph = encryptStr("bleh bleh nleh hello and whatnot", pair);
+  // char *res = decryptStr(ciph, s);
+  // printf("Word: %s\n\n", res);
+  // free(res);
+  // clock_t end = clock();
+  //
+  // double cpu_time_used = ((double) (end - start)) / CLOCKS_PER_SEC;
+  // printf("Time taken: %f seconds\n", cpu_time_used);
+  //
+  // freeCipherStr(ciph);
+  // freeKeyPair(pair);
+  // freeVector(s);
+  // freeMatrix(A);
 
   clock_t start2 = clock();
   Secret s2 = genSecret(256);
   Matrix *A2 = genPublicMatrix(256, 256);
   keyPair *pair2 = genKeyPair(A2, s2); // (A, b)
-  CipherBatch *cipher = encryptBatch("asgdtfhyjugkjhytgrf", pair2);
-  char *result = decryptBatch(cipher, s2);
-  printf("Word: %s\n", result);
+  // CipherBatch *cipher = encryptBatch("asgdtfhyjugkjhytgrf", pair2);
+  // char *result = decryptBatch(cipher, s2);
+  // printf("Word: %s\n", result);
 
-  uint16_t sizelist = 7;
+  uint16_t sizelist = 1025;
   uint16_t numbers[sizelist];
 
   for (uint16_t i = 0; i < sizelist; i++) {
