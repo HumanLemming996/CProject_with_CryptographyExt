@@ -80,7 +80,8 @@ void broadcast_cipher(uint16_t *message, int sender_id) {
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (clients[i] && clients[i]->id != sender_id) {
       //ssize_t sent = write(clients[i]->socket_fd, message, MAX_MSG_LEN);
-      send(clients[i]->socket_fd, message, sizeof(uint16_t) * MAX_MSG_LEN * 8, 0);
+      int size = MAX_SERIALISED_LEN * sizeof(uint16_t);
+      send(clients[i]->socket_fd, message, size, 0);
     }
   }
 
@@ -99,23 +100,22 @@ void *handle_client(void *arg) {
            "Server: Client %d joined the chat\n", client->id);
 
   //broadcast_message(broadcast_buffer, client->id);
-
+  int size = MAX_SERIALISED_LEN *sizeof(uint16_t);
+  uint16_t *message = malloc(size);
   while(1) {
     //memset(message, 0, MAX_MSG_LEN);
     //ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN);
-    int size = sizeof(uint16_t) * MAX_MSG_LEN * 8;
-    uint16_t *message = malloc(size);
-    ssize_t received = -1;
-    while (received < 0) {
-      received = read(client->socket_fd, message, size);
+    
+    ssize_t received = recv(client->socket_fd, message, size, 0);;
 
+    if (received <= 0) {
+      printf("Client %d disconnected\n", client->id);
+      break;
     }
-    printf("received");
 
-    // if (received <= 0) {
-    //   printf("Client %d disconnected\n", client->id);
-    //   break;
-    // }
+    printf("Received %zd bytes", received);
+
+    broadcast_cipher(message, client->id);
 
     //message[strcspn(message, "\n")] = '\0';
 
@@ -129,7 +129,7 @@ void *handle_client(void *arg) {
 
     //printf("Broadcasting: %s", broadcast_buffer);
 
-    broadcast_cipher(message, client->id);
+    
 
     //broadcast_message(broadcast_buffer, client->id);
   }

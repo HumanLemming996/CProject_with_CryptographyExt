@@ -438,7 +438,7 @@ uint16_t *serializeBatch(CipherBatch *batch) {
 
 CipherBatch *deserializeBatch(uint16_t *binary) {
   uint16_t dim = binary[0];
-  printf("Deserialise dim: %d", dim);
+  //printf("Deserialise dim: %d", dim);
   uint16_t numBits = binary[dim+1];
   CipherBatch *batch = malloc(sizeof(CipherBatch));
   batch->u = malloc(sizeof(Vector));

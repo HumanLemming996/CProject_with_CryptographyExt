@@ -110,19 +110,18 @@ void *read_messages(void *arg) {
     // read(socket_fd, message, MAX_MSG_LEN);
     // printf("%s", message);
 
-    uint16_t *sb = malloc(sizeof(uint16_t) * MAX_MSG_LEN * 8);
-    recv(socket_fd, sb, sizeof(uint16_t) * MAX_MSG_LEN * 8, 0);
+    uint16_t *sb = malloc(sizeof(uint16_t) * MAX_SERIALISED_LEN);
+    ssize_t received = recv(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
 
     CipherBatch *cb = deserializeBatch(sb);
     char *message = decryptBatch(cb, s);
 
-    printf("%s", message);
+    printf("%s\n", message);
     // now read broadcasted messages
     //char message[MAX_MSG_LEN] = "\0";
 
-    if (terminate) {
-      break;
-    }
+    free(message);
+    freeCipherBatch(cb);
   }
   return NULL;
 }
@@ -130,25 +129,29 @@ void *read_messages(void *arg) {
 void *write_messages(void* arg) {
   keyPair *keyP = saveKey();
   int socket_fd = *(int *)arg;
-
   char *message = malloc(MAX_MSG_LEN);
 
   while (1) {
     fgets(message, MAX_MSG_LEN, stdin);
+
+    if (strncmp(message, "exit", 4) == 0) {
+      break;
+    }
+
+    char *new_line = strchr(message, '\n');
+    if (new_line != NULL) {
+      *new_line = '\0';
+    }
 
     CipherBatch *cb = encryptBatch(message, keyP);
     uint16_t *sb = serializeBatch(cb);
     // int size = (cb->numBits) + (cb->u->dim) + 2;
     int size = 24;
 
-    write(socket_fd, sb, sizeof(uint16_t) * size);
+    send(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
 
-    //write(socket_fd, message, MAX_MSG_LEN);
-
-    // if (strncmp(message, "exit", 4) == 0) {
-    //   terminate = 1;
-    //   break;
-    // }
+    free(sb);
+    freeCipherBatch(cb);
   }
   return NULL;
 }
