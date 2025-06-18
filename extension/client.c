@@ -194,6 +194,10 @@ int main() {
   inet_pton(AF_INET, LOCALHOST, &server_address.sin_addr);
 
   // now connect to the server
+  int connection = connect(socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
+  assert(connection >= 0);
+
+  // get universal private key
   generateKeys();
   send_public_key(socket_fd);
   CipherBatch* encrypted_ukey;
@@ -202,9 +206,6 @@ int main() {
   s = deserializePrivateKey(private_key);
   pair = genKeyPair(A, s);
   public_key = serializePublicKey(pair);
-
-  int connection = connect(socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
-  assert(connection >= 0);
 
   // create 2 threads to do read and write operations
   pthread_create(&read_thread, NULL, read_messages, (void *)&socket_fd);
