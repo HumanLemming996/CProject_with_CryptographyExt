@@ -89,7 +89,7 @@ void broadcast_cipher(uint16_t *message, int sender_id) {
 
 void *handle_client(void *arg) {
   client_t *client = (client_t *) arg;
-  char message[MAX_MSG_LEN];
+  //char message[MAX_MSG_LEN];
   char broadcast_buffer[MAX_MSG_LEN + 50];
 
   printf("Client %d connected\n",client->id);
@@ -104,12 +104,13 @@ void *handle_client(void *arg) {
     //memset(message, 0, MAX_MSG_LEN);
     //ssize_t received = read(client->socket_fd, message, MAX_MSG_LEN);
     int size = sizeof(uint16_t) * MAX_MSG_LEN * 8;
-    char *message = malloc(size);
-    uint16_t *received;
-    while (received == NULL) {
-      received = recv(client->socket_fd, message, size, 0);
+    uint16_t *message = malloc(size);
+    ssize_t received = -1;
+    while (received < 0) {
+      received = read(client->socket_fd, message, size);
+
     }
-    
+    printf("received");
 
     // if (received <= 0) {
     //   printf("Client %d disconnected\n", client->id);
@@ -128,7 +129,7 @@ void *handle_client(void *arg) {
 
     //printf("Broadcasting: %s", broadcast_buffer);
 
-    broadcast_cipher(received, client->id);
+    broadcast_cipher(message, client->id);
 
     //broadcast_message(broadcast_buffer, client->id);
   }

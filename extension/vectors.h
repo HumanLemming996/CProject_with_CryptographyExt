@@ -71,6 +71,10 @@ uint8_t decryptBit(Cipher *cipher, Secret s);
 
 void freeCipher(Cipher *cipher);
 void freeKeyPair(keyPair *pair);
+CipherBatch *deserializeBatch(uint16_t *binary);
+char *decryptBatch(CipherBatch *cipher, Secret s);
+uint16_t *serializeBatch(CipherBatch *batch);
+CipherBatch *encryptBatch(char *str, keyPair *pair);
 
 
 

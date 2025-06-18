@@ -8,7 +8,7 @@
 #include <unistd.h>
 #include <pthread.h>
 #include "chat_utilities.h"
-#include "vectors.h"
+#include "vectors.c"
 
 // 1 - create a socket using socket()
 // 2 - populate the fields in sockaddr_in to represent the server address
@@ -16,12 +16,11 @@
 // 4 - send and receive data by read()/write()
 // 5 - to do: implement multithreading by pthreads to allow the client to
 //            simultaneously listen to server broadcasts and send messages
-
 static int terminate = 0;
-keyPair *keyP;
 Secret s;
 
 keyPair *saveKey() {
+    keyPair *keyP = malloc(sizeof(keyPair));
     // Dimensions
     int nrows = 8;
     int ncols = 8;
@@ -64,28 +63,32 @@ keyPair *saveKey() {
     }
 
     // Initialize keyPair
-    keyPair kp;
-    kp.A = A;
-    kp.b = b;
-
+    keyP->A = A;
+    keyP->b = b;
+    // keyPair kp;
+    // kp.A = A;
+    // kp.b = b;
+    //
     // Free memory
-    for (int j = 0; j < A->ncols; ++j) {
-        free(A->columns[j]->data);
-        free(A->columns[j]);
-    }
-    free(A->columns);
-    free(A);
+    // for (int j = 0; j < A->ncols; ++j) {
+    //     free(A->columns[j]->data);
+    //     free(A->columns[j]);
+    // }
+    // free(A->columns);
+    // free(A);
+    //
+    // free(b->data);
+    // free(b);
 
-    free(b->data);
-    free(b);
-
-    keyP = &kp;
+    return keyP;
+    // keyP = &kp;
 }
 
 
-Secret saveSecret() {
+void saveSecret() {
   Secret sec = malloc(sizeof(Vector));
   sec->dim = 8;
+  sec->data = malloc(sec->dim * sizeof(int));
   sec->data[0] = 357;
   sec->data[1] = 19;
   sec->data[2] = 74;
@@ -100,6 +103,7 @@ Secret saveSecret() {
 
 
 void *read_messages(void *arg) {
+  saveSecret();
   int socket_fd = *(int *)arg;
 
   while (1) {
@@ -107,7 +111,7 @@ void *read_messages(void *arg) {
     // printf("%s", message);
 
     uint16_t *sb = malloc(sizeof(uint16_t) * MAX_MSG_LEN * 8);
-    recv(socket_fd, &sb, sizeof(uint16_t) * MAX_MSG_LEN * 8, 0);
+    recv(socket_fd, sb, sizeof(uint16_t) * MAX_MSG_LEN * 8, 0);
 
     CipherBatch *cb = deserializeBatch(sb);
     char *message = decryptBatch(cb, s);
@@ -124,18 +128,20 @@ void *read_messages(void *arg) {
 }
 
 void *write_messages(void* arg) {
+  keyPair *keyP = saveKey();
   int socket_fd = *(int *)arg;
 
-  char message[MAX_MSG_LEN] = "\0";
+  char *message = malloc(MAX_MSG_LEN);
 
   while (1) {
     fgets(message, MAX_MSG_LEN, stdin);
 
-    CipherBatch *cb = encryptBatch(&message, keyP);
+    CipherBatch *cb = encryptBatch(message, keyP);
     uint16_t *sb = serializeBatch(cb);
-    int size = cb->numBits + cb->u->dim +2;
+    // int size = (cb->numBits) + (cb->u->dim) + 2;
+    int size = 24;
 
-    send(socket_fd, &sb, sizeof(uint16_t) * size, 0);
+    write(socket_fd, sb, sizeof(uint16_t) * size);
 
     //write(socket_fd, message, MAX_MSG_LEN);
 
