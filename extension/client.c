@@ -65,23 +65,9 @@ keyPair *saveKey() {
     // Initialize keyPair
     keyP->A = A;
     keyP->b = b;
-    // keyPair kp;
-    // kp.A = A;
-    // kp.b = b;
-    //
-    // Free memory
-    // for (int j = 0; j < A->ncols; ++j) {
-    //     free(A->columns[j]->data);
-    //     free(A->columns[j]);
-    // }
-    // free(A->columns);
-    // free(A);
-    //
-    // free(b->data);
-    // free(b);
+
 
     return keyP;
-    // keyP = &kp;
 }
 
 
@@ -107,9 +93,6 @@ void *read_messages(void *arg) {
   int socket_fd = *(int *)arg;
 
   while (1) {
-    // read(socket_fd, message, MAX_MSG_LEN);
-    // printf("%s", message);
-
     uint16_t *sb = malloc(sizeof(uint16_t) * MAX_SERIALISED_LEN);
     ssize_t received = recv(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
 
@@ -117,8 +100,6 @@ void *read_messages(void *arg) {
     char *message = decryptBatch(cb, s);
 
     printf("%s\n", message);
-    // now read broadcasted messages
-    //char message[MAX_MSG_LEN] = "\0";
 
     free(message);
     freeCipherBatch(cb);
@@ -145,8 +126,6 @@ void *write_messages(void* arg) {
 
     CipherBatch *cb = encryptBatch(message, keyP);
     uint16_t *sb = serializeBatch(cb);
-    // int size = (cb->numBits) + (cb->u->dim) + 2;
-    int size = 24;
 
     send(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
 
