@@ -99,6 +99,17 @@ void send_to_client(int target_id, CipherBatch *message) {
   pthread_mutex_unlock(&clients_mutex);
 }
 
+void send_to_client_PB(int target_id, uint16_t *message) {
+  pthread_mutex_lock(&clients_mutex);
+  for (int i = 0; i < MAX_CLIENTS; i++) {
+    if (clients[i] && clients[i]->id == target_id) {
+      send(clients[i]->socket_fd, &message, n, 0);
+      break;
+    }
+  }
+  pthread_mutex_unlock(&clients_mutex);
+}
+
 void *handle_client(void *arg) {
   client_t *client = (client_t *) arg;
   char message[MAX_MSG_LEN];
@@ -129,8 +140,10 @@ void *handle_client(void *arg) {
     }
 
     if (strncmp(message, "PUBKEY:", 7) == 0) {
-      // needs to forward the public key
+      uint16_t* other_public_key;
+      recv(client->socket_fd, &other_public_key, n, 0);
       forward_to_client(0, message);
+      send_to_client_PB(0, other_public_key);
       continue;
     }
 
@@ -163,17 +176,17 @@ void *handle_client(void *arg) {
 
   return NULL;
 }
-
-bool universal_key_handshake(int first_user) {
-  if (first_user < 0 || clients[first_user] == NULL) {
-    fprintf(stderr, "Handshake error: Invalid first user\n");
-    return 0;
-  }
-
-  int initiator_fd = clients[first_user]->socket_fd;
-  write(initiator_fd, "GEN_UKEY", strlen("GEN_UKEY"));
-
-}
+//
+// bool universal_key_handshake(int first_user) {
+//   if (first_user < 0 || clients[first_user] == NULL) {
+//     fprintf(stderr, "Handshake error: Invalid first user\n");
+//     return 0;
+//   }
+//
+//   int initiator_fd = clients[first_user]->socket_fd;
+//   write(initiator_fd, "GEN_UKEY", strlen("GEN_UKEY"));
+//
+// }
 
 int main() {
   // initialising thread and mutex
@@ -205,20 +218,20 @@ int main() {
   while (1) {
     // gather information about the client address and then accept
 
-    if (!ukey_flag && client_count > 0) {
-      int first_user = -1;
-      for (int i = 0; i < MAX_CLIENTS; i++) {
-        if (clients[i]) {
-          first_user = i;
-          break;
-        }
-      }
-      broadcast_message("HOLD", -1);
-      if (universal_key_handshake(first_user)) {
-        broadcast_message("UNHOLD", -1);
-      } else {
-        close(server_socket_fd);
-      }
+    // if (!ukey_flag && client_count > 0) {
+    //   int first_user = -1;
+    //   for (int i = 0; i < MAX_CLIENTS; i++) {
+    //     if (clients[i]) {
+    //       first_user = i;
+    //       break;
+    //     }
+    //   }
+    //   broadcast_message("HOLD", -1);
+    //   if (universal_key_handshake(first_user)) {
+    //     broadcast_message("UNHOLD", -1);
+    //   } else {
+    //     close(server_socket_fd);
+    //   }
 
       socklen_t client_address_size = sizeof(client_address);
       int client_socket_fd = accept(server_socket_fd, (struct sockaddr *) &client_address, &client_address_size);
@@ -231,6 +244,7 @@ int main() {
       client->address = client_address;
       client->id = client_id_counter++;
       add_client(client);
+      send(client->socket_fd, &(client->id), sizeof(int), 0);
 
       // create a thread to handle the client
       pthread_create(&thread, NULL, handle_client, &client_socket_fd);

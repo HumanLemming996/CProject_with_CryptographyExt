@@ -26,7 +26,7 @@ keyPair *pair;
 
 uint16_t* private_key;
 uint16_t* public_key;
-uint16_t* other_public_key;
+
 
 uint16_t* serializePrivateKey(Secret s) {
   uint16_t dim = s->dim;
@@ -133,9 +133,10 @@ void *read_messages(void *arg) {
     } else if (strncmp("UNHOLD", message, 6) == 0) {
       input_hold = 0;
       printf("[🔓 Key handshake complete. You may now chat.]\n");
-    } else if (strncmp("CREATE_KEY", message, 10) == 0) {
-      generateKeys();
+    // } else if (strncmp("CREATE_KEY", message, 10) == 0) {
+    //   generateKeys();
     } else if (strncmp("PUBKEY:", message, 7) == 0) {
+      uint16_t* other_public_key;
       if (recv(socket_fd, &other_public_key, sizeof(uint16_t) * 768, 0) < 0) {
         fprintf(stderr, "Error receiving public key");
       }
@@ -144,18 +145,23 @@ void *read_messages(void *arg) {
       char* buff = strcat("EKEY", message + 7);
       write(socket_fd, buff, 4);
       send(socket_fd, &encrypted_private_key, n, 0);
+    } else if (strncmp("EKEY", message, 4) == 0) {
+      CipherBatch* encrypted_ukey;
+      recv(socket_fd, &encrypted_ukey, n, 0);
+      private_key = decrypt16(encrypted_ukey);
+      s = deserializePrivateKey(private_key);
+      pair = genKeyPair(A, s);
+      public_key = serializePublicKey(pair);
+      write(socket_fd, "UNHOLD", MAX_MSG_LEN);
     }
     printf("%s", message);
   }
   return NULL;
 }
 
-void send_public_key(int socket_fd) {
-  char buff[64];
-  for (int i = 0; i < 32; i++) {
-    sprintf(buff, "%d", public_key[i]);
-  }
-  // sprintf(buff, "%d", public_key);
+void write_public_key_cmd(int socket_fd, int id) {
+  char buff[64] = "PUBKEY:";
+  sprintf(buff, "%d", id);
   write(socket_fd, buff, 64);
 }
 
@@ -194,14 +200,7 @@ int main() {
   inet_pton(AF_INET, LOCALHOST, &server_address.sin_addr);
 
   // now connect to the server
-  generateKeys();
-  send_public_key(socket_fd);
-  CipherBatch* encrypted_ukey;
-  recv(socket_fd, &encrypted_ukey, n, 0);
-  private_key = decrypt16(encrypted_ukey);
-  s = deserializePrivateKey(private_key);
-  pair = genKeyPair(A, s);
-  public_key = serializePublicKey(pair);
+
 
   int connection = connect(socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
   assert(connection >= 0);
@@ -211,6 +210,15 @@ int main() {
   pthread_create(&write_thread, NULL, write_messages, (void *)&socket_fd);
   pthread_join(read_thread, &thread_return);
   pthread_join(write_thread, &thread_return);
+
+  int id;
+  recv(socket_fd, &id, sizeof(int), 0);
+
+  generateKeys();
+  write(socket_fd, "HOLD", MAX_MSG_LEN);
+
+  write_public_key_cmd(socket_fd, id);
+  send(socket_fd, &public_key, n, 0);
 
   // closing connection
   close(socket_fd);
