@@ -20,6 +20,14 @@
 
 volatile sig_atomic_t input_hold = 1;
 
+Secret s;
+Matrix *A;
+keyPair *pair;
+
+uint16_t* private_key;
+uint16_t* public_key;
+uint16_t* other_public_key;
+
 uint16_t* serializePrivateKey(Secret s) {
   uint16_t dim = s->dim;
   int size = 1 + dim;
@@ -98,12 +106,7 @@ keyPair* deserializePublicKey(uint16_t* binary) {
   return pair;
 }
 
-Secret s;
-Matrix *A;
-keyPair *pair;
 
-uint16_t* private_key;
-uint16_t* public_key;
 
 void generateKeys() {
   Secret s = genSecret(256);
@@ -130,13 +133,30 @@ void *read_messages(void *arg) {
     } else if (strncmp("UNHOLD", message, 6) == 0) {
       input_hold = 0;
       printf("[🔓 Key handshake complete. You may now chat.]\n");
-    } else if (strncmp(message, "CREATE_KEY", 10) == 0) {
+    } else if (strncmp("CREATE_KEY", message, 10) == 0) {
       generateKeys();
-      // send_public_key(socket_fd, my_id, &my_temp_pair);
+    } else if (strncmp("PUBKEY:", message, 7) == 0) {
+      if (recv(socket_fd, &other_public_key, sizeof(uint16_t) * 768, 0) < 0) {
+        fprintf(stderr, "Error receiving public key");
+      }
+      keyPair* pair = deserializePublicKey(other_public_key);
+      CipherBatch* encrypted_private_key = encrypt16(private_key, pair);
+      char* buff = strcat("EKEY", message + 7);
+      write(socket_fd, buff, 4);
+      send(socket_fd, &encrypted_private_key, n, 0);
     }
     printf("%s", message);
   }
   return NULL;
+}
+
+void send_public_key(int socket_fd) {
+  char buff[64];
+  for (int i = 0; i < 32; i++) {
+    sprintf(buff, "%d", public_key[i]);
+  }
+  // sprintf(buff, "%d", public_key);
+  write(socket_fd, buff, 64);
 }
 
 void *write_messages(void* arg) {
@@ -175,6 +195,14 @@ int main() {
 
   // now connect to the server
   generateKeys();
+  send_public_key(socket_fd);
+  CipherBatch* encrypted_ukey;
+  recv(socket_fd, &encrypted_ukey, n, 0);
+  private_key = decrypt16(encrypted_ukey);
+  s = deserializePrivateKey(private_key);
+  pair = genKeyPair(A, s);
+  public_key = serializePublicKey(pair);
+
   int connection = connect(socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
   assert(connection >= 0);
 

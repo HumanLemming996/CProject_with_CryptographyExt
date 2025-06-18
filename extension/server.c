@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include <pthread.h>
 #include "chat_utilities.h"
+#include "vectors.h"
 
 // 1 - create a socket using socket()
 // 2 - define the server_address and client_address variables
@@ -87,6 +88,17 @@ void forward_to_client(int target_id, const char *message) {
   pthread_mutex_unlock(&clients_mutex);
 }
 
+void send_to_client(int target_id, CipherBatch *message) {
+  pthread_mutex_lock(&clients_mutex);
+  for (int i = 0; i < MAX_CLIENTS; i++) {
+    if (clients[i] && clients[i]->id == target_id) {
+      send(clients[i]->socket_fd, &message, n, 0);
+      break;
+    }
+  }
+  pthread_mutex_unlock(&clients_mutex);
+}
+
 void *handle_client(void *arg) {
   client_t *client = (client_t *) arg;
   char message[MAX_MSG_LEN];
@@ -114,12 +126,19 @@ void *handle_client(void *arg) {
     if (strncmp(message, "EXIT", 4) == 0) {
       printf("Client %d requested to disconnect\n", client->id);
       break;
-    } else if (strncmp(message, "GET_PUBKEY:", 11) == 0) {
-      int target_id = atoi(message + 11);
-      char forward[64];
-      snprintf(forward, sizeof(forward), "PUBKEY_REQUEST_FROM:%d\n", sender_id);
-      forward_to_client(target_id, forward);
+    }
+
+    if (strncmp(message, "PUBKEY:", 7) == 0) {
+      // needs to forward the public key
+      forward_to_client(0, message);
       continue;
+    }
+
+    if (strncmp(message, "EKEY", 4) == 0) {
+      int target_id = atoi(message + 4);
+      CipherBatch* encrypted_key;
+      recv(client->socket_fd, &encrypted_key, n, 0);
+      send_to_client(target_id, encrypted_key);
     }
 
     snprintf(broadcast_buffer, sizeof(broadcast_buffer),
@@ -138,8 +157,6 @@ void *handle_client(void *arg) {
   close(client->socket_fd);
 
   remove_client(client->id);
-  // ukey_flag = 0;
-  // universal_key_handshake();
   close(server_socket_fd);
 
   free(client);
