@@ -4,6 +4,9 @@
 #include "definitions.h"
 #include "utility_funcs.h"
 
+/*
+ * Checks which flags are currently set and returns 1 if the provided condition is true
+ */
 int checkCond(state_t *state) {
   uint64_t PSTATE_Reg = state->registers[PSTATE];
   int ZFlag = (PSTATE_Reg & Z) ? 1 : 0;
@@ -50,32 +53,28 @@ int checkCond(state_t *state) {
   return 0;
 }
 
-/* Sign extend an nbit binary value to 64bits
-*  Value is the bin value to be extended. Bits is the number of bits the value is in.
-*/
+/*
+ * Sign extend an nbit binary value to 64bits
+ *  Value is the bin value to be extended. Bits is the number of bits the value is in.
+ */
 int64_t signExtend(uint64_t value, int bits) {
-  if (bits >= 64 || bits <= 0) return (int64_t)value; // Value is already 64 bit or bits is not in range
-
-  uint64_t msb = value >> (bits-1);
-  uint64_t ones = ~(0ULL); // 64 bit number with all bits as one
-  uint64_t mask = ones << bits;
-  if (msb == 0) {
-    // if msb is 0, all top bits are already 0 so just return value after casting
-    return (int64_t)value;
-  } else {
-    // MSB is 1 so extend bits with 1. Since mask contain the top bits with 1, use OR with value and mask
-    return (int64_t)(value | mask);
-  }
+  int shift_amt = 32-bits;
+  // Extracts the required bits from value and casts from unsigned to signed
+  int32_t cleared = (int32_t)(value << shift_amt) >> shift_amt;
+  int64_t extended = (int64_t) cleared;
+  return extended;
 }
 
 
-// 2 Helper funcs to store and load depending on sf:
-// storeMem takes in memory pointer, the value from reg, an address and sf.
-// Then based on sf determine number of memory spaces for the value to be stored
+/*
+ * 2 Helper funcs to store and load depending on sf:
+ * storeMem takes in memory pointer, the value from reg, an address and sf.
+ * Then based on sf determine number of memory spaces for the value to be stored
+ */
 void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
   // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
   if (address + end > MEMORY_SIZE) {
-    fprintf(stderr, "Out of mem\n");
+    fprintf(stderr, "Out of memory\n");
     exit(EXIT_FAILURE);
   }
   // Put LSB in mem[address]
@@ -85,12 +84,13 @@ void storeMem(uint8_t *mem, uint64_t address, int end, uint64_t value) {
 }
 
 
-// loadReg takes in mem ptr, address and sf.
-// Traverse the adjacent mem spaces of the address and return a value which can be placed into the reg.
+/* loadReg takes in mem ptr, address and sf.
+ * Traverse the adjacent mem spaces of the address and return a value which can be placed into the reg.
+ */
 uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
   // Error if the final address that will be accessed, mem[address+end] is out of bounds. Exit func.
   if (address + end > MEMORY_SIZE) {
-    fprintf(stderr, "Out of mem\n");
+    fprintf(stderr, "Out of memory\n");
     exit(EXIT_FAILURE);
   }
   uint64_t value = 0;
@@ -102,7 +102,9 @@ uint64_t loadReg(uint8_t *mem, uint64_t address, int end) {
   return value;
 }
 
-// Given a state which has decoded an SDT instr, address is returned, separating the addressing mode logic.
+/*
+ * Given a state which has decoded an SDT instr, address is returned, separating the addressing mode logic.
+ */
 uint64_t addMode(state_t *state) {
   uint32_t instr = state->instruction;
   SDT_inf *dec_inf = &state->SDT;
@@ -144,10 +146,9 @@ state_t *newState() {
   state_t *state = malloc(sizeof(state_t));
   state->registers = calloc(NUM_REGISTERS, sizeof(uint64_t));
   state->memory = calloc(MEMORY_SIZE, sizeof(uint8_t));
-  // state->decode_info = malloc(sizeof(decoded_t));
 
-  if (state == NULL || state->registers == NULL || state->memory == NULL/*|| state->decode_info == NULL*/) {
-    fprintf(stderr, "memory could not be allocated.");
+  if (state == NULL || state->registers == NULL || state->memory == NULL) {
+    fprintf(stderr, "Memory could not be allocated.");
     exit(EXIT_FAILURE);
   }
 

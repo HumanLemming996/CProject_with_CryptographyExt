@@ -5,5 +5,6 @@
 
 void parseOperand(char *operand_str, operand_t *operand);
 void parseInstruction(char *line, instruction_t *instr);
+int64_t parseImmediate(char *str);
 
 #endif //PARSE_FUNCS_H
