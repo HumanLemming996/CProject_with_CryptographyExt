@@ -155,6 +155,14 @@ void *read_messages(void *arg) {
       printf("You are the first client - generating universal key...\n");
       generateKeys();
       printf("Universal key generated. Ready to chat!\n");
+
+      printf("DEBUG: Key data:");
+      // printMatrix(pair->A);
+      // printf("---------------------------------------------------------------------------\n");
+      // printVector(pair->b);
+      // printf("---------------------------------------------------------------------------\n");
+      printVector(s);
+
       continue;
     }
 
@@ -215,7 +223,7 @@ void *read_messages(void *arg) {
 
       printf("DEBUG: Client - Entering EKEY block.\n");
       printf("DEBUG: Client - Size of CipherBatch: %zu bytes\n", sizeof(CipherBatch));
-      printf("DEBUG: Client - Total bytes to malloc: %zu bytes\n", 129 * sizeof(CipherBatch));
+      printf("DEBUG: Client - Total bytes to malloc: %zu bytes\n", NUM_CIPHER_BATCHES * sizeof(CipherBatch));
 
       CipherBatch** encrypted_key_ptr = malloc(NUM_CIPHER_BATCHES * sizeof(CipherBatch*));
 
@@ -234,11 +242,41 @@ void *read_messages(void *arg) {
         encrypted_key_ptr[i] = deserializeCipherBatch(&flat);
       }
 
-      uint16_t** decrypted_key_ptr = decrypt16(encrypted_key_ptr, s, NUM_CIPHER_BATCHES);
-      uint16_t* decrypted_private_key = *decrypted_key_ptr;
+      // Decrypt all batches
+      uint16_t** decrypted_batches = decrypt16(encrypted_key_ptr, s, NUM_CIPHER_BATCHES);
 
-      printf("DEBUG : Done this");
+      // Debug: Check what each batch contains
+      printf("DEBUG: First few batches content:\n");
+      for (int i = 0; i < (NUM_CIPHER_BATCHES < 5 ? NUM_CIPHER_BATCHES : 5); i++) {
+        printf("DEBUG: Batch %d: %d\n", i, decrypted_batches[i][0]);
+      }
 
+      // Each batch should decrypt to 1 element of the original private key
+      // Total elements = NUM_CIPHER_BATCHES (should be 129: 1 for dim + 128 for secret)
+      int total_elements = NUM_CIPHER_BATCHES;
+      printf("DEBUG: Total elements expected: %d\n", total_elements);
+
+      // Concatenate all decrypted batches into a single array
+      uint16_t* decrypted_private_key = malloc(total_elements * sizeof(uint16_t));
+
+      for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+        // Each batch should decrypt to exactly 1 element
+        decrypted_private_key[i] = decrypted_batches[i][0];
+
+        // Free the individual batch
+        free(decrypted_batches[i]);
+      }
+
+      // Free the array of pointers
+      free(decrypted_batches);
+
+      printf("DEBUG: Reconstructed key first 10 elements: ");
+      for(int i = 0; i < 10 && i < total_elements; i++) {
+        printf("%d ", decrypted_private_key[i]);
+      }
+      printf("\n");
+
+      // Continue with the rest of your code...
       if (s) {
         free(s->data);
         free(s);
@@ -262,12 +300,95 @@ void *read_messages(void *arg) {
 
       printf("Universal key received! Ready to chat!\n");
 
+      printf("DEBUG: Key data:");
+      // printMatrix(pair->A);
+      // printf("---------------------------------------------------------------------------\n");
+      // printVector(pair->b);
+      // printf("---------------------------------------------------------------------------\n");
+      printVector(s);
+
+      // Clean up encrypted batches
       for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
-        if (encrypted_key_ptr[i]) free(encrypted_key_ptr[i]);
+        if (encrypted_key_ptr[i]) freeCipherBatch2(encrypted_key_ptr[i]);
       }
       free(encrypted_key_ptr);
       continue;
     }
+
+    //
+    //
+    // if (strncmp("EKEY", message, 4) == 0 && !is_first_client) {
+    //   printf("Receiving encrypted universal key...\n");
+    //
+    //   printf("DEBUG: Client - Entering EKEY block.\n");
+    //   printf("DEBUG: Client - Size of CipherBatch: %zu bytes\n", sizeof(CipherBatch));
+    //   printf("DEBUG: Client - Total bytes to malloc: %zu bytes\n", 129 * sizeof(CipherBatch));
+    //
+    //   CipherBatch** encrypted_key_ptr = malloc(NUM_CIPHER_BATCHES * sizeof(CipherBatch*));
+    //
+    //   for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+    //     FlatCipherBatch flat;
+    //     ssize_t received = recv(socket_fd, &flat, sizeof(FlatCipherBatch), MSG_WAITALL);
+    //     if (received != sizeof(FlatCipherBatch)) {
+    //       fprintf(stderr, "ERROR: Expected %zu bytes, received %zd\n", sizeof(FlatCipherBatch), received);
+    //       for (int j = 0; j < i; j++) {
+    //         if (encrypted_key_ptr[j]) free(encrypted_key_ptr[j]);
+    //       }
+    //       free(encrypted_key_ptr);
+    //       return NULL;
+    //     }
+    //
+    //     encrypted_key_ptr[i] = deserializeCipherBatch(&flat);
+    //   }
+    //
+    //   uint16_t** decrypted_key_ptr = decrypt16(encrypted_key_ptr, s, NUM_CIPHER_BATCHES);
+    //   uint16_t* decrypted_private_key = *decrypted_key_ptr;
+    //
+    //   printf("DEBUG: Decrypted key first 10 elements: ");
+    //   for(int i = 0; i < 10; i++) {
+    //     printf("%d ", decrypted_private_key[i]);
+    //   }
+    //   printf("\n");
+    //
+    //   // Also check the total size
+    //   printf("DEBUG: Expected private key size: %d elements\n", 1 + 128);
+    //
+    //   if (s) {
+    //     free(s->data);
+    //     free(s);
+    //   }
+    //   if (pair) {
+    //     free(pair);
+    //   }
+    //
+    //   s = deserializePrivateKey(decrypted_private_key);
+    //   pair = genKeyPair(A, s);
+    //
+    //   if (private_key) {
+    //     free(private_key);
+    //   }
+    //   private_key = decrypted_private_key;
+    //
+    //   if (public_key) {
+    //     free(public_key);
+    //   }
+    //   public_key = serializePublicKey(pair);
+    //
+    //   printf("Universal key received! Ready to chat!\n");
+    //
+    //   printf("DEBUG: Key data:");
+    //   // printMatrix(pair->A);
+    //   // printf("---------------------------------------------------------------------------\n");
+    //   // printVector(pair->b);
+    //   // printf("---------------------------------------------------------------------------\n");
+    //   printVector(s);
+    //
+    //   for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+    //     if (encrypted_key_ptr[i]) free(encrypted_key_ptr[i]);
+    //   }
+    //   free(encrypted_key_ptr);
+    //   continue;
+    // }
 
     printf("%s", message);
   }
