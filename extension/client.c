@@ -6,10 +6,10 @@
 #include <arpa/inet.h>
 #include <string.h>
 #include <unistd.h>
-#include <pthread/pthread.h>
+#include <pthread.h>
 #include <netdb.h>
 #include "chat_utilities.h"
-#include "vectors.h"
+#include "vectors.c"
 
 // #define LOCALHOST "2.tcp.eu.ngrok.io"
 // #define PORT 16144
@@ -23,7 +23,6 @@
 // 5 - to do: implement multithreading by pthreads to allow the client to
 //            simultaneously listen to server broadcasts and send messages
 
-volatile sig_atomic_t input_hold = 1;
 int is_first_client = 0;
 int id;
 
@@ -159,8 +158,8 @@ void *read_messages(void *arg) {
       printf("DEBUG: Key data:");
       // printMatrix(pair->A);
       // printf("---------------------------------------------------------------------------\n");
-      // printVector(pair->b);
-      // printf("---------------------------------------------------------------------------\n");
+      printVector(pair->b);
+      printf("---------------------------------------------------------------------------\n");
       printVector(s);
 
       continue;
@@ -303,8 +302,8 @@ void *read_messages(void *arg) {
       printf("DEBUG: Key data:");
       // printMatrix(pair->A);
       // printf("---------------------------------------------------------------------------\n");
-      // printVector(pair->b);
-      // printf("---------------------------------------------------------------------------\n");
+      printVector(pair->b);
+      printf("---------------------------------------------------------------------------\n");
       printVector(s);
 
       // Clean up encrypted batches
@@ -314,6 +313,26 @@ void *read_messages(void *arg) {
       free(encrypted_key_ptr);
       continue;
     }
+
+    if (strncmp("MSG", message, 3) == 0) {
+      uint16_t *sb = malloc(sizeof(uint16_t) * MAX_SERIALISED_LEN);
+      ssize_t received = recv(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
+
+      CipherBatch *cb = deserializeBatch(sb);
+      printCipherBatch(cb);
+      char *decrypted = decryptBatch(cb, s);
+
+      if (*decrypted == '\0') {
+        continue;
+      }
+
+      printf("%s\n", decrypted);
+    
+      free(decrypted);
+      freeCipherBatch(cb);
+      continue;
+    }
+
 
     //
     //
@@ -399,12 +418,38 @@ void *read_messages(void *arg) {
 
 void *write_messages(void* arg) {
   int socket_fd = *(int *)arg;
-
-  char message[MAX_MSG_LEN] = "\0";
+  char *message = malloc(MAX_MSG_LEN);
+  char buff[64] = "\0";
 
   while (1) {
-    fgets(message, sizeof(message), stdin);
-    write(socket_fd, message, MAX_MSG_LEN);
+    fgets(message, MAX_MSG_LEN, stdin);
+
+    if (strncmp(message, "exit", 4) == 0) {
+      break;
+    }
+
+    char *new_line = strchr(message, '\n');
+    if (new_line != NULL) {
+      *new_line = '\0';
+    }
+
+    printf("DEBUG: Before encrypt\n");
+
+    CipherBatch *cb = encryptBatch(message, pair);
+    printf("DEBUG: Before serialize\n");
+    //printCipherBatch(cb);
+    uint16_t *sb = serializeBatch(cb);
+    printf("DEBUG: After encrypt/serialize\n");
+
+
+    snprintf(buff, sizeof(buff), "MSG");
+    write(socket_fd, buff, strlen(buff));
+    usleep(10000);
+    send(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
+
+    printf("DEBUG: Before free");
+    //free(sb);
+    //freeCipherBatch(cb);
   }
   return NULL;
 }

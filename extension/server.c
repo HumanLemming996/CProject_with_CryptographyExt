@@ -20,8 +20,6 @@
 // 7 - to do: implement multithreading by pthreads to allow for each thread
 //            to process each connected client
 
-volatile sig_atomic_t ukey_flag = 0;
-
 typedef struct {
   int socket_fd;
   struct sockaddr_in address;
@@ -64,6 +62,18 @@ void remove_client(int id) {
   pthread_mutex_unlock(&clients_mutex);
 }
 
+void broadcast_cipher(uint16_t *message, int sender_id) {
+  pthread_mutex_lock(&clients_mutex);
+
+  for (int i = 0; i < MAX_CLIENTS; i++) {
+    if (clients[i] && clients[i]->id != sender_id) {
+      int size = MAX_SERIALISED_LEN * sizeof(uint16_t);
+      send(clients[i]->socket_fd, message, size, 0);
+    }
+  }
+
+  pthread_mutex_unlock(&clients_mutex);
+}
 
 void broadcast_message(char *message, int sender_id) {
   pthread_mutex_lock(&clients_mutex);
@@ -192,12 +202,24 @@ void *handle_client(void *arg) {
       continue;
     }
 
-    snprintf(broadcast_buffer, sizeof(broadcast_buffer),
-             "Client %d: %s\n", client->id, message);
+    if (strncmp(message, "MSG", 3) == 0) {
+      int size = MAX_SERIALISED_LEN *sizeof(uint16_t);
+      uint16_t *encrypted = malloc(size);
+      recv(client->socket_fd, encrypted, size, 0);
+      
 
-    printf("Broadcasting: %s", broadcast_buffer);
+      printf("Debug: Received message\n");
 
-    broadcast_message(broadcast_buffer, client->id);
+      if (received <= 0) {
+      printf("Client %d disconnected\n", client->id);
+      break;
+      }
+
+      printf("Received %zd bytes", received);
+
+      broadcast_message(message, client->id);
+      broadcast_cipher(encrypted, client->id);
+    }
   }
 
   snprintf(broadcast_buffer, sizeof(broadcast_buffer),

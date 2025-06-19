@@ -368,7 +368,7 @@ char *decryptStr(Cipher ***cipher, Secret s) {
 }
 
 const int batchCharSize = 32;
-const int batchSize = batchCharSize * 16;
+const int batchSize = batchCharSize * 8;
 
 // after 128 bits, new x is generated
 CipherBatch *encryptBatch(char *str, keyPair *pair) {
@@ -481,20 +481,29 @@ char *decryptBatch(CipherBatch *cipher, Secret s) {
 }
 
 uint16_t *serializeBatch(CipherBatch *batch) {
+  printf("DEBUG: Entered sb\n");
   uint16_t numBits = batch->numBits;
+  printf("1\n");
   uint16_t dim = batch->u->dim;
+  printf("2\n");
   int size = 2 + dim + numBits;
+  printf("DEBUG: Size calculated\n");
   uint16_t *binary = malloc(size * sizeof(uint16_t));
-  assert(binary != NULL);
+  //assert(binary != NULL);
+  printf("DEBUG: Assertion passed\n");
   binary[0] = dim;
+  printf("DEBUG: Malloc and assertion finished\n");
   for (int i = 0; i < dim; i++) {
     binary[i+1] = batch->u->data[i];
   }
   binary[dim+1] = numBits;
+  printf("DEBUG: First loop finished\n");
   for (int i = 0; i < numBits; i++) {
     binary[dim + 2 + i] = batch->v[i];
   }
+  printf("DEBUG: Everything works\n");
   freeCipherBatch(batch);
+  printf("DEBUG: CipherBatch free\n");
   return binary;
 }
 
