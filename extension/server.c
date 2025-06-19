@@ -33,7 +33,7 @@ static client_t *clients[MAX_CLIENTS];
 static pthread_mutex_t clients_mutex = PTHREAD_MUTEX_INITIALIZER;
 static int client_count = 0;
 static int client_id_counter = 0;
-static int server_socket_fd = socket(AF_INET, SOCK_STREAM, 0);
+static int server_socket_fd;
 
 
 void add_client(client_t *client) {
@@ -88,11 +88,14 @@ void forward_to_client(int target_id, const char *message) {
   pthread_mutex_unlock(&clients_mutex);
 }
 
-void send_to_client(int target_id, CipherBatch *message) {
+void send_to_client(int target_id, CipherBatch **message) {
   pthread_mutex_lock(&clients_mutex);
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (clients[i] && clients[i]->id == target_id) {
-      send(clients[i]->socket_fd, &message, n, 0);
+      for (int j = 0; j < NUM_CIPHER_BATCHES; j++) {
+        FlatCipherBatch flat = serializeCipherBatch(message[j]);
+        send(clients[i]->socket_fd, &flat, sizeof(FlatCipherBatch), 0);
+      }
       break;
     }
   }
@@ -103,7 +106,7 @@ void send_to_client_PB(int target_id, uint16_t *message) {
   pthread_mutex_lock(&clients_mutex);
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (clients[i] && clients[i]->id == target_id) {
-      send(clients[i]->socket_fd, &message, n, 0);
+      send(clients[i]->socket_fd, message, 16515 * sizeof(uint16_t), 0);
       break;
     }
   }
@@ -140,18 +143,53 @@ void *handle_client(void *arg) {
     }
 
     if (strncmp(message, "PUBKEY:", 7) == 0) {
-      uint16_t* other_public_key;
-      recv(client->socket_fd, &other_public_key, n, 0);
+      uint16_t* other_public_key = malloc(16515 * sizeof(uint16_t));
+      ssize_t received_bytes = recv(client->socket_fd, other_public_key, 16515 * sizeof(uint16_t), 0);
+
+      if (received_bytes != 16515 * sizeof(uint16_t)) {
+        printf("Error: Expected %zu bytes, received %zd bytes\n",
+               16515 * sizeof(uint16_t), received_bytes);
+        free(other_public_key);
+        continue;
+      }
+
+      printf("Server: Successfully received %zd bytes of public key data\n", received_bytes);
+
       forward_to_client(0, message);
+      usleep(10000);
       send_to_client_PB(0, other_public_key);
+
+      free(other_public_key);
       continue;
     }
 
     if (strncmp(message, "EKEY", 4) == 0) {
       int target_id = atoi(message + 4);
-      CipherBatch* encrypted_key;
-      recv(client->socket_fd, &encrypted_key, n, 0);
-      send_to_client(target_id, encrypted_key);
+
+      CipherBatch** encrypted_key_ptr = malloc(NUM_CIPHER_BATCHES * sizeof(CipherBatch*));
+
+      for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+        FlatCipherBatch flat;
+        ssize_t rcvd = recv(client->socket_fd, &flat, sizeof(FlatCipherBatch), MSG_WAITALL);
+        if (rcvd != sizeof(FlatCipherBatch)) {
+          fprintf(stderr, "Error: Expected %zu bytes for FlatCipherBatch, got %zd\n", sizeof(FlatCipherBatch), rcvd);
+          for (int j = 0; j < i; j++) freeCipherBatch2(encrypted_key_ptr[j]);
+          free(encrypted_key_ptr);
+          continue;
+        }
+
+        encrypted_key_ptr[i] = deserializeCipherBatch(&flat);
+      }
+
+      forward_to_client(target_id, message);
+      usleep(10000);
+      send_to_client(target_id, encrypted_key_ptr);
+
+      for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+        freeCipherBatch2(encrypted_key_ptr[i]);
+      }
+      free(encrypted_key_ptr);
+      continue;
     }
 
     snprintf(broadcast_buffer, sizeof(broadcast_buffer),
@@ -191,8 +229,9 @@ void *handle_client(void *arg) {
 int main() {
   // initialising thread and mutex
   pthread_t thread;
-  pthread_mutex_init(&mutex, NULL);
+  pthread_mutex_init(&clients_mutex, NULL);
 
+  server_socket_fd = socket(AF_INET, SOCK_STREAM, 0);
   // first create an ipv4 tcp socket
 
   assert(server_socket_fd >= 0);
@@ -200,6 +239,8 @@ int main() {
   // then populate the server address through the sockaddr_in struct
   // port 15000 arbitrarily chosen as the port for communication for this ap
   struct sockaddr_in server_address, client_address;
+  int opt = 1;
+  setsockopt(server_socket_fd, SOL_SOCKET, SO_REUSEADDR, &opt,sizeof(opt));
   server_address.sin_port = htons(PORT); // convert port from little endian to big endian
   server_address.sin_family = AF_INET;
   // accept any inbound connections
@@ -246,8 +287,13 @@ int main() {
       add_client(client);
       send(client->socket_fd, &(client->id), sizeof(int), 0);
 
+      if (client_count == 1) {
+        printf("DEBUG: Sending FIRST_CLIENT to client %d\n", client->id);
+        write(client->socket_fd, "FIRST_CLIENT", MAX_MSG_LEN);
+      }
+
       // create a thread to handle the client
-      pthread_create(&thread, NULL, handle_client, &client_socket_fd);
+      pthread_create(&thread, NULL, handle_client, client);
 
       // detach thread so it gets automatically destroyed when client leaves
       pthread_detach(thread);
@@ -257,7 +303,7 @@ int main() {
 
     // closing the socket
     close(server_socket_fd);
-  }
+
 }
 
 

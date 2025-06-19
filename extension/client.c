@@ -7,9 +7,14 @@
 #include <string.h>
 #include <unistd.h>
 #include <pthread/pthread.h>
+#include <netdb.h>
 #include "chat_utilities.h"
 #include "vectors.h"
-#include "vectors.c"
+
+// #define LOCALHOST "2.tcp.eu.ngrok.io"
+// #define PORT 16144
+
+// #include "vectors.c"
 
 // 1 - create a socket using socket()
 // 2 - populate the fields in sockaddr_in to represent the server address
@@ -19,6 +24,8 @@
 //            simultaneously listen to server broadcasts and send messages
 
 volatile sig_atomic_t input_hold = 1;
+int is_first_client = 0;
+int id;
 
 Secret s;
 Matrix *A;
@@ -49,13 +56,16 @@ Secret deserializePrivateKey(uint16_t* binary) {
     s->data[i] = binary[i + 1];
   }
 
-  free(binary);
   return s;
 }
 
 uint16_t* serializePublicKey(keyPair* pair) {
   int matrixElements = pair->A->nrows * pair->A->ncols;
   int size = 3 + matrixElements + pair->b->dim; // nrows + ncols + dim + matrix data + vector data
+
+  printf("DEBUG: Serializing - matrix elements: %d, vector dim: %d, total size: %d\n",
+           matrixElements, pair->b->dim, size);
+  printf("DEBUG: Expected size should be 16515, actual calculated: %d\n", size);
 
   uint16_t* binary = malloc(size * sizeof(uint16_t));
   int idx = 0;
@@ -84,6 +94,8 @@ keyPair* deserializePublicKey(uint16_t* binary) {
   uint16_t nrows = binary[idx++];
   uint16_t ncols = binary[idx++];
 
+  printf("DEBUG: Deserializing - nrows: %d, ncols: %d\n", nrows, ncols);
+
   Matrix* A = createMatrix(nrows, ncols);
   for (int col = 0; col < ncols; col++) {
     for (int row = 0; row < nrows; row++) {
@@ -92,33 +104,44 @@ keyPair* deserializePublicKey(uint16_t* binary) {
   }
 
   uint16_t dim = binary[idx++];
+  printf("DEBUG: Deserializing - vector dim: %d\n", dim);
 
   Vector* b = makeEmptyVector(dim);
   for (int i = 0; i < dim; i++) {
     b->data[i] = binary[idx++];
   }
 
+  printf("DEBUG: Deserialized - matrix: %d x %d, vector: %d\n", A->nrows, A->ncols, b->dim);
+
   keyPair* pair = malloc(sizeof(keyPair));
   pair->A = A;
   pair->b = b;
 
-  free(binary);
   return pair;
 }
 
-
-
 void generateKeys() {
-  Secret s = genSecret(256);
-  Matrix *A = genPublicMatrix(256, 256);
-  keyPair *pair = genKeyPair(A, s);
+  s = genSecret(128);
+  A = genPublicMatrix(128, 128);
+  pair = genKeyPair(A, s);
 
-  uint16_t* private_key = serializePrivateKey(s);
-  uint16_t* public_key = serializePublicKey(pair);
+  printf("DEBUG: Generated secret dim = %d\n", s->dim);
+  printf("DEBUG: Generated matrix = %d x %d\n", A->nrows, A->ncols);
+  printf("DEBUG: Generated keypair vector dim = %d\n", pair->b->dim);
+
+  private_key = serializePrivateKey(s);
+  public_key = serializePublicKey(pair);
+}
+
+void write_public_key_cmd(int socket_fd, int id) {
+  char buff[64];
+  snprintf(buff, sizeof(buff), "PUBKEY:%d", id);
+  write(socket_fd, buff, strlen(buff));
 }
 
 void *read_messages(void *arg) {
   int socket_fd = *(int *)arg;
+  static int initialized = 0;
 
   // now read broadcasted messages
   char message[MAX_MSG_LEN] = "\0";
@@ -127,43 +150,131 @@ void *read_messages(void *arg) {
     bzero(message, MAX_MSG_LEN);
     read(socket_fd, message, MAX_MSG_LEN);
 
-    if (strncmp("HOLD", message, 4) == 0) {
-      input_hold = 1;
-      printf("[🔒 Key handshake in progress... input disabled]\n");
-    } else if (strncmp("UNHOLD", message, 6) == 0) {
-      input_hold = 0;
-      printf("[🔓 Key handshake complete. You may now chat.]\n");
-    // } else if (strncmp("CREATE_KEY", message, 10) == 0) {
-    //   generateKeys();
-    } else if (strncmp("PUBKEY:", message, 7) == 0) {
-      uint16_t* other_public_key;
-      if (recv(socket_fd, &other_public_key, sizeof(uint16_t) * 768, 0) < 0) {
-        fprintf(stderr, "Error receiving public key");
-      }
-      keyPair* pair = deserializePublicKey(other_public_key);
-      CipherBatch* encrypted_private_key = encrypt16(private_key, pair);
-      char* buff = strcat("EKEY", message + 7);
-      write(socket_fd, buff, 4);
-      send(socket_fd, &encrypted_private_key, n, 0);
-    } else if (strncmp("EKEY", message, 4) == 0) {
-      CipherBatch* encrypted_ukey;
-      recv(socket_fd, &encrypted_ukey, n, 0);
-      private_key = decrypt16(encrypted_ukey);
-      s = deserializePrivateKey(private_key);
-      pair = genKeyPair(A, s);
-      public_key = serializePublicKey(pair);
-      write(socket_fd, "UNHOLD", MAX_MSG_LEN);
+    if (strncmp("FIRST_CLIENT", message, 12) == 0) {
+      is_first_client = 1;
+      printf("You are the first client - generating universal key...\n");
+      generateKeys();
+      printf("Universal key generated. Ready to chat!\n");
+      continue;
     }
+
+    // if (!initialized && !is_first_client) {
+    //   printf("Generating temporary keys and requesting universal key...\n");
+    //   generateKeys();
+    //   write_public_key_cmd(socket_fd, id);
+    //   send(socket_fd, public_key, 16515 * sizeof(uint16_t), 0);
+    //   printf("Sent public key, waiting for universal key...\n");
+    //   initialized = 1;
+    // }
+
+    // if (strncmp("HOLD", message, 4) == 0) {
+    //   input_hold = 1;
+    //   printf("[🔒 Key handshake in progress... input disabled]\n");
+    // } else if (strncmp("UNHOLD", message, 6) == 0) {
+    //   input_hold = 0;
+    //   printf("[🔓 Key handshake complete. You may now chat.]\n");
+    // // } else if (strncmp("CREATE_KEY", message, 10) == 0) {
+    // //   generateKeys();
+
+    if (strncmp("PUBKEY:", message, 7) == 0 && is_first_client) {
+      int from_id = atoi(message + 7);
+      printf("Received public key from client %d, encrypting universal key...\n", from_id);
+
+      uint16_t* other_public_key = malloc(16515 * sizeof(uint16_t));
+      recv(socket_fd, other_public_key, 16515 * sizeof(uint16_t), 0);
+
+      keyPair* other_pair = deserializePublicKey(other_public_key);
+
+      printf("DEBUG: My private key dim = %d\n", s->dim);
+      printf("DEBUG: My matrix A: %d x %d\n", A->nrows, A->ncols);
+      printf("DEBUG: Other public key matrix: %d x %d\n", other_pair->A->nrows, other_pair->A->ncols);
+      printf("DEBUG: Other public key vector dim = %d\n", other_pair->b->dim);
+
+      printf("DEBUG: About to call encrypt16...\n");
+      CipherBatch** encrypted_key_ptr = encrypt16(private_key, other_pair, NUM_CIPHER_BATCHES);
+      // CipherBatch* encrypted_key = *encrypted_key_ptr;
+
+      char buff[32];
+      snprintf(buff, sizeof(buff), "EKEY%d", from_id);
+      write(socket_fd, buff, strlen(buff));
+      usleep(10000);
+
+      for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+        FlatCipherBatch flat = serializeCipherBatch(encrypted_key_ptr[i]);
+        send(socket_fd, &flat, sizeof(FlatCipherBatch), 0);
+      }
+
+      printf("Sent encrypted universal key to client %d\n", from_id);
+
+      free(other_public_key);
+      continue;
+    }
+
+    if (strncmp("EKEY", message, 4) == 0 && !is_first_client) {
+      printf("Receiving encrypted universal key...\n");
+
+      printf("DEBUG: Client - Entering EKEY block.\n");
+      printf("DEBUG: Client - Size of CipherBatch: %zu bytes\n", sizeof(CipherBatch));
+      printf("DEBUG: Client - Total bytes to malloc: %zu bytes\n", 129 * sizeof(CipherBatch));
+
+      CipherBatch** encrypted_key_ptr = malloc(NUM_CIPHER_BATCHES * sizeof(CipherBatch*));
+
+      for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+        FlatCipherBatch flat;
+        ssize_t received = recv(socket_fd, &flat, sizeof(FlatCipherBatch), MSG_WAITALL);
+        if (received != sizeof(FlatCipherBatch)) {
+          fprintf(stderr, "ERROR: Expected %zu bytes, received %zd\n", sizeof(FlatCipherBatch), received);
+          for (int j = 0; j < i; j++) {
+            if (encrypted_key_ptr[j]) free(encrypted_key_ptr[j]);
+          }
+          free(encrypted_key_ptr);
+          return NULL;
+        }
+
+        encrypted_key_ptr[i] = deserializeCipherBatch(&flat);
+      }
+
+      uint16_t** decrypted_key_ptr = decrypt16(encrypted_key_ptr, s, NUM_CIPHER_BATCHES);
+      uint16_t* decrypted_private_key = *decrypted_key_ptr;
+
+      printf("DEBUG : Done this");
+
+      if (s) {
+        free(s->data);
+        free(s);
+      }
+      if (pair) {
+        free(pair);
+      }
+
+      s = deserializePrivateKey(decrypted_private_key);
+      pair = genKeyPair(A, s);
+
+      if (private_key) {
+        free(private_key);
+      }
+      private_key = decrypted_private_key;
+
+      if (public_key) {
+        free(public_key);
+      }
+      public_key = serializePublicKey(pair);
+
+      printf("Universal key received! Ready to chat!\n");
+
+      for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+        if (encrypted_key_ptr[i]) free(encrypted_key_ptr[i]);
+      }
+      free(encrypted_key_ptr);
+      continue;
+    }
+
     printf("%s", message);
   }
   return NULL;
 }
 
-void write_public_key_cmd(int socket_fd, int id) {
-  char buff[64] = "PUBKEY:";
-  sprintf(buff, "%d", id);
-  write(socket_fd, buff, 64);
-}
+
 
 void *write_messages(void* arg) {
   int socket_fd = *(int *)arg;
@@ -171,10 +282,6 @@ void *write_messages(void* arg) {
   char message[MAX_MSG_LEN] = "\0";
 
   while (1) {
-    if (input_hold) {
-      usleep(100000);
-      continue;
-    }
     fgets(message, sizeof(message), stdin);
     write(socket_fd, message, MAX_MSG_LEN);
   }
@@ -206,22 +313,49 @@ int main() {
   assert(connection >= 0);
 
   // create 2 threads to do read and write operations
-  pthread_create(&read_thread, NULL, read_messages, (void *)&socket_fd);
-  pthread_create(&write_thread, NULL, write_messages, (void *)&socket_fd);
-  pthread_join(read_thread, &thread_return);
-  pthread_join(write_thread, &thread_return);
 
-  int id;
   recv(socket_fd, &id, sizeof(int), 0);
 
-  generateKeys();
-  write(socket_fd, "HOLD", MAX_MSG_LEN);
+  printf("DEBUG: My ID is %d, is_first_client is %d\n", id, is_first_client);
 
-  write_public_key_cmd(socket_fd, id);
-  send(socket_fd, &public_key, n, 0);
+  pthread_create(&read_thread, NULL, read_messages, (void *)&socket_fd);
+  pthread_create(&write_thread, NULL, write_messages, (void *)&socket_fd);
 
-  // closing connection
+  sleep(1);  // 1 second delay
+
+  printf("DEBUG: After delay - is_first_client = %d\n", is_first_client);
+
+  if (!is_first_client) {
+    printf("Generating temporary keys and requesting universal key...\n");
+    generateKeys();
+    write_public_key_cmd(socket_fd, id);
+    usleep(10000);
+    ssize_t sent = send(socket_fd, public_key, 16515 * sizeof(uint16_t), MSG_NOSIGNAL);
+    printf("DEBUG: Client sent %zd bytes (expected %zu)\n", sent, 16515 * sizeof(uint16_t));
+    printf("Sent public key, waiting for universal key...\n");
+  }
+
+  pthread_join(read_thread, &thread_return);
+  pthread_join(write_thread, &thread_return);
+  //
+  // usleep(100000); // 100ms delay
+  //
+  // if (!is_first_client) {
+  //   printf("DEBUG: I should send public key now\n");
+  //   printf("Generating temporary keys and requesting universal key...\n");
+  //   generateKeys();
+  //   write_public_key_cmd(socket_fd, id);
+  //   send(socket_fd, public_key, 16515 * sizeof(uint16_t), 0);
+  //   printf("Sent public key, waiting for universal key...\n");
+  // }
+
   close(socket_fd);
-  bzero(private_key, sizeof(private_key));
-  bzero(public_key, sizeof(public_key));
+  if (private_key) {
+    bzero(private_key, sizeof(uint16_t) * 129);
+    free(private_key);
+  }
+  if (public_key) {
+    bzero(public_key, sizeof(uint16_t) * 16515);
+    free(public_key);
+  }
 }

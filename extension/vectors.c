@@ -740,6 +740,46 @@ int equalCipherBatch(CipherBatch *c1, CipherBatch *c2) {
   return 0;
 }
 
+FlatCipherBatch serializeCipherBatch(CipherBatch *cb) {
+  FlatCipherBatch fcb;
+  fcb.u_dim = cb->u->dim;
+  for (int i = 0; i < fcb.u_dim; i++) {
+    fcb.u_data[i] = cb->u->data[i];
+  }
+
+  for (int i = 0; i < cb->numBits; i++) {
+    fcb.v[i] = cb->v[i];
+  }
+
+  fcb.numBits = cb->numBits;
+  return fcb;
+}
+
+CipherBatch *deserializeCipherBatch(FlatCipherBatch *fcb) {
+  CipherBatch *cb = malloc(sizeof(CipherBatch));
+
+  cb->u = makeEmptyVector(fcb->u_dim);
+  for (int i = 0; i < fcb->u_dim; i++) {
+    cb->u->data[i] = fcb->u_data[i];
+  }
+
+  cb->v = malloc(fcb->numBits * sizeof(int));
+  for (int i = 0; i < fcb->numBits; i++) {
+    cb->v[i] = fcb->v[i];
+  }
+
+  cb->numBits = fcb->numBits;
+  return cb;
+}
+
+void freeCipherBatch2(CipherBatch* cb) {
+  if (!cb) return;
+  free(cb->u->data);
+  free(cb->u);
+  free(cb->v);
+  free(cb);
+}
+
 void serialisationTest(char * str) {
   numTests++;
   int correct = 0;
@@ -843,54 +883,54 @@ void printCipherStr(Cipher ***cipher) {
 //   freeVector(s);
 //   freeMatrix(A);
 // }
-
-int main() {
-  // clock_t start = clock();
-  // Secret s = genSecret(256);
-  // Matrix *A = genPublicMatrix(256, 256);
-  // keyPair *pair = genKeyPair(A, s); // (A, b)
-  //
-  // Cipher ***ciph = encryptStr("bleh bleh nleh hello and whatnot", pair);
-  // char *res = decryptStr(ciph, s);
-  // printf("Word: %s\n\n", res);
-  // free(res);
-  // clock_t end = clock();
-  //
-  // double cpu_time_used = ((double) (end - start)) / CLOCKS_PER_SEC;
-  // printf("Time taken: %f seconds\n", cpu_time_used);
-  //
-  // freeCipherStr(ciph);
-  // freeKeyPair(pair);
-  // freeVector(s);
-  // freeMatrix(A);
-
-  clock_t start2 = clock();
-  Secret s2 = genSecret(256);
-  Matrix *A2 = genPublicMatrix(256, 256);
-  keyPair *pair2 = genKeyPair(A2, s2); // (A, b)
-  // CipherBatch *cipher = encryptBatch("asgdtfhyjugkjhytgrf", pair2);
-  // char *result = decryptBatch(cipher, s2);
-  // printf("Word: %s\n", result);
-
-  uint16_t sizelist = 1025;
-  uint16_t numbers[sizelist];
-
-  for (uint16_t i = 0; i < sizelist; i++) {
-    numbers[i] = i;
-    printf("%d ", i);
-  }
-  printf("\n");
-
-  CipherBatch **batches = encrypt16(numbers, pair2, sizelist);
-  uint16_t **ress = decrypt16(batches, s2, sizelist);
-
-  for (uint16_t i = 0; i < sizelist; i++) {
-    printf("%d ", *ress[i]);
-  }
-  printf("\n");
-
-  clock_t end2 = clock();
-  double time2 = ((double) (end2 - start2)) / CLOCKS_PER_SEC;
-  printf("\nTime taken: %f seconds\n", time2);
-  freeKeyPair(pair2);
-}
+//
+// int main() {
+//   // clock_t start = clock();
+//   // Secret s = genSecret(256);
+//   // Matrix *A = genPublicMatrix(256, 256);
+//   // keyPair *pair = genKeyPair(A, s); // (A, b)
+//   //
+//   // Cipher ***ciph = encryptStr("bleh bleh nleh hello and whatnot", pair);
+//   // char *res = decryptStr(ciph, s);
+//   // printf("Word: %s\n\n", res);
+//   // free(res);
+//   // clock_t end = clock();
+//   //
+//   // double cpu_time_used = ((double) (end - start)) / CLOCKS_PER_SEC;
+//   // printf("Time taken: %f seconds\n", cpu_time_used);
+//   //
+//   // freeCipherStr(ciph);
+//   // freeKeyPair(pair);
+//   // freeVector(s);
+//   // freeMatrix(A);
+//
+//   clock_t start2 = clock();
+//   Secret s2 = genSecret(256);
+//   Matrix *A2 = genPublicMatrix(256, 256);
+//   keyPair *pair2 = genKeyPair(A2, s2); // (A, b)
+//   // CipherBatch *cipher = encryptBatch("asgdtfhyjugkjhytgrf", pair2);
+//   // char *result = decryptBatch(cipher, s2);
+//   // printf("Word: %s\n", result);
+//
+//   uint16_t sizelist = 1025;
+//   uint16_t numbers[sizelist];
+//
+//   for (uint16_t i = 0; i < sizelist; i++) {
+//     numbers[i] = i;
+//     printf("%d ", i);
+//   }
+//   printf("\n");
+//
+//   CipherBatch **batches = encrypt16(numbers, pair2, sizelist);
+//   uint16_t **ress = decrypt16(batches, s2, sizelist);
+//
+//   for (uint16_t i = 0; i < sizelist; i++) {
+//     printf("%d ", *ress[i]);
+//   }
+//   printf("\n");
+//
+//   clock_t end2 = clock();
+//   double time2 = ((double) (end2 - start2)) / CLOCKS_PER_SEC;
+//   printf("\nTime taken: %f seconds\n", time2);
+//   freeKeyPair(pair2);
+// }

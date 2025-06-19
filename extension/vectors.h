@@ -1,6 +1,14 @@
 
 #ifndef VECTORS_H
 #define VECTORS_H
+
+#define LWE_DIM 128
+#define LWE_NUM_BITS 16
+#define NUM_CIPHER_BATCHES 129
+
+#define SERIALIZED_SINGLE_BATCH_ELEMENTS (1 + LWE_DIM + 1 + LWE_NUM_BITS)
+#define TOTAL_ENCRYPTED_KEY_ELEMENTS (NUM_CIPHER_BATCHES * SERIALIZED_SINGLE_BATCH_ELEMENTS)
+
 #include <stdint.h>
 
 typedef struct {
@@ -33,6 +41,13 @@ typedef struct {
   int *v;
   int numBits;
 } CipherBatch;
+
+typedef struct {
+  int u_dim;
+  uint16_t u_data[128];
+  int v[128];
+  int numBits;
+} FlatCipherBatch;
 
 // pure vector funcs
 Vector *makeEmptyVector(int dimension);
@@ -68,6 +83,11 @@ keyPair *makeEmptyPair(int row, int column);
 keyPair *genKeyPair(Matrix *a, Secret s);
 Cipher *encryptBit(uint8_t bit, keyPair *pair);
 uint8_t decryptBit(Cipher *cipher, Secret s);
+FlatCipherBatch serializeCipherBatch(CipherBatch *cb);
+CipherBatch *deserializeCipherBatch(FlatCipherBatch *fcb);
+void freeCipherBatch2(CipherBatch* cb);
+CipherBatch **encrypt16(uint16_t *numbers, keyPair *pair, int size);
+uint16_t **decrypt16(CipherBatch **batches, Secret s, int size);
 
 void freeCipher(Cipher *cipher);
 void freeKeyPair(keyPair *pair);
