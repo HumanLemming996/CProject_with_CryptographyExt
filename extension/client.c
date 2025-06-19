@@ -274,7 +274,7 @@ void *write_messages(void* arg) {
     CipherBatch *cb = encryptBatch(message, pair);
     uint16_t *sb = serializeBatch(cb);
 
-    snprintf(buff, sizeof(buff), "MSG");
+    snprintf(buff, sizeof(buff), "MSG\0");
     write(socket_fd, buff, strlen(buff));
     usleep(10000);
     send(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
