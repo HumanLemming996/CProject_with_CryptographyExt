@@ -45,7 +45,7 @@ Secret deserializePrivateKey(uint16_t* binary) {
   for (int i = 0; i < dim; i++) {
     s->data[i] = binary[i + 1];
   }
-
+  free(binary);
   return s;
 }
 
@@ -158,11 +158,13 @@ void *read_messages(void *arg) {
       for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
         FlatCipherBatch flat = serializeCipherBatch(encrypted_key_ptr[i]);
         send(socket_fd, &flat, sizeof(FlatCipherBatch), 0);
+        freeCipherBatch2(encrypted_key_ptr[i]);
       }
 
       printf("Sent encrypted universal key to client %d\n", from_id);
 
       free(other_public_key);
+      freeKeyPair(other_pair);
       continue;
     }
 
@@ -205,7 +207,7 @@ void *read_messages(void *arg) {
         free(s);
       }
       if (pair) {
-        free(pair);
+        freeKeyPair(pair);
       }
 
       s = deserializePrivateKey(decrypted_private_key);
@@ -240,6 +242,8 @@ void *read_messages(void *arg) {
       char *decrypted = decryptBatch(cb, s);
 
       if (*decrypted == '\0') {
+        free(decrypted);
+        freeCipherBatch(cb);
         continue;
       }
 
@@ -279,9 +283,10 @@ void *write_messages(void* arg) {
     usleep(10000);
     send(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
 
-    //free(sb);
+    free(sb);
     //freeCipherBatch(cb);
   }
+  free(message);
   return NULL;
 }
 
@@ -324,8 +329,9 @@ int main() {
     printf("Sent public key, waiting for universal key...\n");
   }
 
-  pthread_join(read_thread, &thread_return);
+  //pthread_join(read_thread, &thread_return);
   pthread_join(write_thread, &thread_return);
+  pthread_cancel(&read_thread);
 
   close(socket_fd);
   if (private_key) {
@@ -336,4 +342,7 @@ int main() {
     bzero(public_key, sizeof(uint16_t) * 16515);
     free(public_key);
   }
+  freeVector(s);
+  freeKeyPair(pair);
+  freeMatrix(A);
 }
