@@ -3,6 +3,8 @@
 #define VECTORS_H
 #include <stdint.h>
 
+#define BATCH_SIZE 64
+
 typedef struct {
   int *data; // array of size dimension.
   int dim;

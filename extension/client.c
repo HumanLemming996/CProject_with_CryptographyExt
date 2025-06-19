@@ -18,78 +18,64 @@
 //            simultaneously listen to server broadcasts and send messages
 static int terminate = 0;
 Secret s;
+Matrix *A;
+keyPair *keyP;
 
-keyPair *saveKey() {
-    keyPair *keyP = malloc(sizeof(keyPair));
-    // Dimensions
-    int nrows = 8;
-    int ncols = 8;
+// keyPair *saveKey() {
+//     keyPair *keyP = malloc(sizeof(keyPair));
+//     // Dimensions
+//     int nrows = 8;
+//     int ncols = 8;
 
-    // Allocate Matrix A
-    Matrix *A = malloc(sizeof(Matrix));
-    A->nrows = nrows;
-    A->ncols = ncols;
-    A->columns = malloc(ncols * sizeof(Vector*));
+//     // Allocate Matrix A
+//     Matrix *A = malloc(sizeof(Matrix));
+//     A->nrows = nrows;
+//     A->ncols = ncols;
+//     A->columns = malloc(ncols * sizeof(Vector*));
 
-    // The matrix data as columns of Vectors
-    int matrix_data[8][8] = {
-        {624, 969, 292, 589, 339, 902, 619, 288},
-        {152, 799, 226, 395, 512, 790, 624, 729},
-        {640, 775, 200, 856, 932, 222, 178, 936},
-        {794, 371, 482, 665, 956, 293, 778, 838},
-        {995, 988, 471, 342, 452, 246, 160, 17},
-        {619, 422, 648, 974, 612, 341, 1009, 362},
-        {844, 863, 382, 827, 959, 790, 917, 95},
-        {491, 153, 453, 777, 620, 703, 829, 506}
-    };
+//     // The matrix data as columns of Vectors
+//     int matrix_data[8][8] = {
+//         {624, 969, 292, 589, 339, 902, 619, 288},
+//         {152, 799, 226, 395, 512, 790, 624, 729},
+//         {640, 775, 200, 856, 932, 222, 178, 936},
+//         {794, 371, 482, 665, 956, 293, 778, 838},
+//         {995, 988, 471, 342, 452, 246, 160, 17},
+//         {619, 422, 648, 974, 612, 341, 1009, 362},
+//         {844, 863, 382, 827, 959, 790, 917, 95},
+//         {491, 153, 453, 777, 620, 703, 829, 506}
+//     };
 
-    // Allocate each column Vector and fill data
-    for (int j = 0; j < ncols; ++j) {
-        A->columns[j] = malloc(sizeof(Vector));
-        A->columns[j]->dim = nrows;
-        A->columns[j]->data = malloc(nrows * sizeof(int));
-        for (int i = 0; i < nrows; ++i) {
-            A->columns[j]->data[i] = matrix_data[i][j];
-        }
-    }
+//     // Allocate each column Vector and fill data
+//     for (int j = 0; j < ncols; ++j) {
+//         A->columns[j] = malloc(sizeof(Vector));
+//         A->columns[j]->dim = nrows;
+//         A->columns[j]->data = malloc(nrows * sizeof(int));
+//         for (int i = 0; i < nrows; ++i) {
+//             A->columns[j]->data[i] = matrix_data[i][j];
+//         }
+//     }
 
-    // Allocate Vector b
-    Vector *b = malloc(sizeof(Vector));
-    b->dim = 8;
-    b->data = malloc(8 * sizeof(int));
-    int b_data[8] = {41, 233, 256, 162, 935, 529, 335, 994};
-    for (int i = 0; i < 8; ++i) {
-        b->data[i] = b_data[i];
-    }
+//     // Allocate Vector b
+//     Vector *b = malloc(sizeof(Vector));
+//     b->dim = 8;
+//     b->data = malloc(8 * sizeof(int));
+//     int b_data[8] = {41, 233, 256, 162, 935, 529, 335, 994};
+//     for (int i = 0; i < 8; ++i) {
+//         b->data[i] = b_data[i];
+//     }
 
-    // Initialize keyPair
-    keyP->A = A;
-    keyP->b = b;
-
-
-    return keyP;
-}
+//     // Initialize keyPair
+//     keyP->A = A;
+//     keyP->b = b;
 
 
-void saveSecret() {
-  Secret sec = malloc(sizeof(Vector));
-  sec->dim = 8;
-  sec->data = malloc(sec->dim * sizeof(int));
-  sec->data[0] = 357;
-  sec->data[1] = 19;
-  sec->data[2] = 74;
-  sec->data[3] = 601;
-  sec->data[4] = 505;
-  sec->data[5] = 481;
-  sec->data[6] = 636;
-  sec->data[7] = 852;
+//     return keyP;
+// }
 
-  s = sec;
-}
 
 
 void *read_messages(void *arg) {
-  saveSecret();
+
   int socket_fd = *(int *)arg;
 
   while (1) {
@@ -106,13 +92,14 @@ void *read_messages(void *arg) {
     printf("%s\n", message);
   
     free(message);
+    //free(sb);
     freeCipherBatch(cb);
   }
   return NULL;
 }
 
 void *write_messages(void* arg) {
-  keyPair *keyP = saveKey();
+  //keyPair *keyP = saveKey();
   int socket_fd = *(int *)arg;
   char *message = malloc(MAX_MSG_LEN);
 
@@ -127,6 +114,7 @@ void *write_messages(void* arg) {
     if (new_line != NULL) {
       *new_line = '\0';
     }
+
 
     CipherBatch *cb = encryptBatch(message, keyP);
     uint16_t *sb = serializeBatch(cb);
@@ -160,6 +148,11 @@ int main() {
   // now connect to the server
   int connection = connect(socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
   assert(connection >= 0);
+
+  s = genSecret(255);
+  A = genPublicMatrix(255,255);
+  keyP = genKeyPair(A, s);
+
 
   // create 2 threads to do read and write operations
   pthread_create(&read_thread, NULL, read_messages, (void *)&socket_fd);
