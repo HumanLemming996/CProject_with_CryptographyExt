@@ -11,15 +11,6 @@
 #include "chat_utilities.h"
 #include "vectors.h"
 
-// 1 - create a socket using socket()
-// 2 - define the server_address and client_address variables
-// 3 - bind the socket to the server address using bind()
-// 4 - listen for connections using listen()
-// 5 - accept connections using accept()
-// 6 - send and receive data by read()/write()
-// 7 - to do: implement multithreading by pthreads to allow for each thread
-//            to process each connected client
-
 typedef struct {
   int socket_fd;
   struct sockaddr_in address;
@@ -160,10 +151,8 @@ void *handle_client(void *arg) {
         printf("Error: Expected %zu bytes, received %zd bytes\n",
                16515 * sizeof(uint16_t), received_bytes);
         free(other_public_key);
-        continue;
+        continue; //Might need to break to ensure encryption is sustained
       }
-
-      printf("Server: Successfully received %zd bytes of public key data\n", received_bytes);
 
       forward_to_client(0, message);
       usleep(10000);
@@ -208,14 +197,10 @@ void *handle_client(void *arg) {
       recv(client->socket_fd, encrypted, size, 0);
       
 
-      printf("Debug: Received message\n");
-
       if (received <= 0) {
       printf("Client %d disconnected\n", client->id);
       break;
       }
-
-      printf("Received %zd bytes", received);
 
       broadcast_message(message, client->id);
       broadcast_cipher(encrypted, client->id);
@@ -236,17 +221,6 @@ void *handle_client(void *arg) {
 
   return NULL;
 }
-//
-// bool universal_key_handshake(int first_user) {
-//   if (first_user < 0 || clients[first_user] == NULL) {
-//     fprintf(stderr, "Handshake error: Invalid first user\n");
-//     return 0;
-//   }
-//
-//   int initiator_fd = clients[first_user]->socket_fd;
-//   write(initiator_fd, "GEN_UKEY", strlen("GEN_UKEY"));
-//
-// }
 
 int main() {
   // initialising thread and mutex
@@ -279,23 +253,6 @@ int main() {
   printf("chat server running\n");
 
   while (1) {
-    // gather information about the client address and then accept
-
-    // if (!ukey_flag && client_count > 0) {
-    //   int first_user = -1;
-    //   for (int i = 0; i < MAX_CLIENTS; i++) {
-    //     if (clients[i]) {
-    //       first_user = i;
-    //       break;
-    //     }
-    //   }
-    //   broadcast_message("HOLD", -1);
-    //   if (universal_key_handshake(first_user)) {
-    //     broadcast_message("UNHOLD", -1);
-    //   } else {
-    //     close(server_socket_fd);
-    //   }
-
       socklen_t client_address_size = sizeof(client_address);
       int client_socket_fd = accept(server_socket_fd, (struct sockaddr *) &client_address, &client_address_size);
       assert(client_socket_fd >= 0);
@@ -310,7 +267,6 @@ int main() {
       send(client->socket_fd, &(client->id), sizeof(int), 0);
 
       if (client_count == 1) {
-        printf("DEBUG: Sending FIRST_CLIENT to client %d\n", client->id);
         write(client->socket_fd, "FIRST_CLIENT", MAX_MSG_LEN);
       }
 
