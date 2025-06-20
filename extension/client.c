@@ -287,7 +287,9 @@ void *write_messages(void* arg) {
   while (1) {
     fgets(message, MAX_MSG_LEN, stdin);
 
-    if (strncmp(message, "exit", 4) == 0) {
+    if (strncmp(message, "EXIT", 4) == 0) {
+      fprintf(buff, sizeof(buff), "EXIT");
+      write(socket_fd, buff, strlen(buff));
       break;
     }
 

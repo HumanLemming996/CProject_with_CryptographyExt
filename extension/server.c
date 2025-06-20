@@ -272,7 +272,7 @@ int main() {
   int listening = listen(server_socket_fd, BACKLOG);
   assert(listening >= 0);
 
-  printf("chat server running\n");
+  printf("Chat Server Started\n");
 
   while (1) {
       socklen_t client_address_size = sizeof(client_address);
