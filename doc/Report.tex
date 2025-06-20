@@ -1,21 +1,171 @@
 \documentclass[11pt]{article}
 
 \usepackage{fullpage}
+\usepackage[a4paper, portrait, margin=2cm]{geometry}
 
 \begin{document}
 
-\title{Our Extension...}
-\author{TODO}
+\title{C Project Final Report}
+\author{Anish Baskaran, Bhuvan Challa, Gagan Gnawali, Kush Patel}
 
 \maketitle
+\setlength{\parindent}{0cm}
 
-\section{Introduction}
+\section{Assembler}
 
-Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor
-incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis
-nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu
-fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-culpa qui officia deserunt mollit anim id est laborum.
+\subsection{General idea}
+We decided to implement a two-pass assembler which meant our assembler had two main phases. The first phase parsed the assembly code and saved all the information into an array. This meant that in the second phase, where we encoded each instruction, we could loop over this array and call the required encode function depending on the instruction type.
+
+\subsection{Structure}
+
+Our assembler followed a similar structure to the emulator. We chose to set up a number of structs that allowed us to store and pass data between functions easily. The main structs we used were the \texttt{instruction\_t} struct, which stored information such as the instruction type, address and also an array of operands.  We also used another struct \texttt{operand\_t}, this contained the operand type and a union that was able to store the relevant information for each type. We chose to use a union as it meant our program would be more memory efficient, whilst this was not a requirement in the spec we chose to implement this as it would allow our assembler to handle much larger assembly files than if we hadn’t used a union. We also made use of multiple enum types to ensure code readability and help classify instruction and operand types.
+
+\subsection{File organisation}
+In order to manage our codebase we decided to split our solution into multiple source and header files. These were:
+
+\begin{itemize}
+
+\item \texttt{assemble.c}: Contains first and second pass function, which handle the input and output file logic respectively.
+
+\item \texttt{parse\_funcs.c/h}: Contains functions that parse each instruction and each operand.
+
+\item \texttt{encode\_funcs.c/h}: Contains the encode functions for each instruction type as well as a general encode function that will call the corresponding function for each type.
+
+\item \texttt{utility\_funcs.c/h}: Contains helper functions used by encode and parse functions.
+
+\item \texttt{definitons.h}: Contains all the macros, enums and structs required for our assembler.
+
+\end{itemize}
+
+\section{Part III}
+
+\subsection{Implementation}
+
+We set up a basic circuit using the provided raspberry pi and breadboard. In order to make the LED blink we wrote an assembly program \texttt{led\_blink.s} that set the correct GPIO pin to output a high voltage at a defined interval, causing the LED to light up. We formed the interval by continuously decrementing a large value in a loop until it reached zero. Finally, we used our assembler to assemble the program into binary and then ran it on our Raspberry Pi.
+
+\section{Extension}
+
+\subsection{Overview}
+
+Our goal was to develop a group chat application that implements an end-to-end post-quantum encryption system. With the rise of quantum computers, widely used encryption systems such as RSA are becoming increasingly vulnerable. To tackle this issue, we decided to use a Learning With Errors (LWE) lattice-based encryption system, as we had strong foundations in linear algebra.
+
+\subsubsection{Details of encryption}
+
+LWE is a secure encryption system, even against quantum computers, due to it utilising the hardness of the ``closest lattice problem". A set of linear equations are generated through the use of the public matrix. In a system without random errors, these linear equations can be solved reasonably fast, especially with a quantum computer. However, due to the introduction of errors in the encryption, any attacker would be incapable of finding the secret (private) key, as it is no longer possible to simply apply a Gaussian elimination algorithm. Each message is encrypted using this system, to form a batch consisting of a vector and an int array on the sending client's computer using the universal public key. This message is sent over to the server and broadcasted to all other clients in the group chat, where it will then be decrypted by the universal secret key. As a result, any interceptor cannot decipher the text, without first having the secret key.
+
+\subsubsection{Encryption formula}
+Let $q$ be a large prime number, and let $n$ be the dimension of encryption used.
+\vspace{2mm}
+
+Private key: $s$, where $s$ is a randomly generated secret $n$-dim vector (mod $q$)
+\vspace{2mm}
+
+Public key: $(A,b)$, where
+
+\hspace{10mm} $A$ is a random $n\times n$ matrix (mod $q$)
+
+\hspace{10mm} $b$ is the $n$-dim vector given by the formula $As$ + error
+\vspace{2mm}
+
+This randomly generated error vector is denoted as $e$, and contains elements within a small integer range, such that it is not large enough to directly skew results.
+\vspace{2mm}
+
+Let $x$ be the randomly generated mask $n$ dim vector, where each element of $x$ is 0 or 1.
+
+Also, let a single bit of the message be given as $m$, where $m$ is either 0 or 1.
+
+Then we can define (u, v) as the ciphertext pair, where
+
+\hspace{10mm} $u$ is given by $A^Tx$ (mod $q$)
+
+\hspace{10mm} $v$ is given by $bx$ + $\lfloor \frac q 2\rfloor m$ (mod $q$)
+
+\subsubsection{Decryption formula}
+
+$c = v - su$
+
+It can be noted that this formula is equivalent to:
+
+\hspace{7mm} $c$  = $bx + \lfloor \frac q 2\rfloor m - sA^Tx$
+
+\hspace{10mm} $= Asx + ex + \lfloor \frac q 2\rfloor m - sA^Tx$
+
+\hspace{10mm} $= ex + \lfloor \frac q 2\rfloor m$
+
+As we previously mentioned, $e$ contains small values and $x$ is a mask containing only 0 and 1.
+
+Thus, the dot product $ex$ must be negligible compared to $\lfloor \frac q 2\rfloor m$.
+
+Then, we can determine the value of m by checking whether c is closer to 0 or closer to $\lfloor \frac q 2 \rfloor$.
+
+Using this scheme, we can encrypt a single bit.
+
+\subsubsection{Handshaking algorithm}
+
+We decided that a single universal public/private key pair would be used by clients to encrypt and decrypt data. To maintain security, we do not store the universal key pair on the server, so we had to implement a handshaking algorithm which would allow any client to obtain the universal key pair when they join the server. When the first client connects to a server, they are prompted to generate a public/private key pair which will act as the universal key pair for the entire server. When a new client joins, they generate their own ``temporary" key pair and send their public key to the first client with the universal key pair, then the first client uses the public key of the new client to encrypt the universal private key and sends this back to the new client. The new client can then use their temporary private key to decrypt the message and now they have the universal private key. The universal public key can also be obtained by the new client in the same fashion.
+
+% e is noise vector, s is Secret vector - acts as priv key
+% Public key (A, b) => A is generated random matrix, b = As + e
+
+\subsection{Implementation challenges}
+
+\subsubsection{Multi client handling}
+
+To initialise connections and send data between clients and the server, we were exposed to socket programming which was an area where we had minimal experience. This required a lot of research to understand the appropriate system calls to use and how to format our networking data through the use of the \texttt{sockaddr\_in} struct. Following this, we realised that our server was unresponsive when more than one client joined. To overcome this limitation we decided that each client should be handled by a separate thread on the server side, this meant the server was able to read messages from incoming clients, however when messages were broadcasted back to all other connected clients they did not receive this message. We realised that threading was required on the client side aswell, where one thread would take ownership of taking user input and sending messages to the server whilst the other handles reading input from the server displaying it to the user. To support threading we used the \texttt{pthread} library and also used a lock \texttt{pthread\_mutex\_t} if any of our threads were accessing or modifying shared global variables like \texttt{client\_count} to make sure data races were eliminated.
+
+\subsubsection{Encryption}
+
+For better space efficiency, the use of circulant matrices could allow the matrices to no longer need to be initially transferred by the server when sending the public key. Additionally, matrix functions such as transposing could be more easily implemented, with a lower complexity, for example, from $O(n^2)$ down to $O(n\log n)$. However, due to time constraints, we were not able to add this. To ensure this did not have a negative effect on usability, we had decreased the matrix size to 128, which would still be up to the industry standard, while also decreasing the file size to a reasonable amount.
+Furthermore, another challenge was to reach a compromise between security and speed, as a larger batch size would mean that more of the text would require the same mask. We decided that we had an acceptable batch size as each message would generate its own new mask regardless of its size. This added layer of complexity further fortified our encryption scheme.
+Due to the fact that many of the vector function parameters may be later used by the client code that uses it, we were not allowed to free within the transformation methods, such as when transposing and multiplication, it was largely the client's responsibility to free any data that were unneeded. This meant that great care must be taken when writing client and server code, hence why we used pair programming often to ensure no errors were missed.
+
+\subsubsection{Handshaking}
+
+We decided to implement a key handshaking/distribution algorithm to solve one main issue: when using a multi-client chat server with no handshaking, each client would need to maintain a list of other clients’ public keys and encrypt a message multiple times. With the key handshaking algorithm, this is solved by sharing the same universal private key in an encrypted manner, so a message only needs to be encrypted once. The compromise was to have a lot of processing at the start for the handshake but little during the messaging phase, which would have been the opposite had we done the method with the multiple public key method. Initially, for the key handshake scheme, we wanted to make it simple where the server would create a key and distribute it safely. However, as we learnt more about handshaking, we deemed this unsafe since the server can expose the keys. With this, we started implementation with a modular function which can create and distribute the universal key on a designated client whilst looping through the remaining clients. Although this seemed fine, we had to make another compromise where the server is shut down when a client leaves. This was a decision we made since we did not have time to implement a redo handshake algorithm but still wanted to keep the chat secure since when a client leaves they might still have knowledge of the keys, enabling them to decrypt any messages they intercept. In addition, another challenge was server coordination and transfer, which was the concept of having the server send commands to the clients to prompt them to do actions such as generating a key and sending an encrypted key. The coordinating was too difficult to implement in the time restrictions, so we downgraded slightly where a new client sends the temp public key at the time of connection, causing the loop to be established but with limited guards that check all packets are received/sent. One of the biggest issues was serialisation and deserialisation, where we encountered errors such as stride pattern whilst extracting the received key - we solved this by implementing clear algorithms to serialise/deserialise and ensure it is always done only if all the data packets are received. One of the things we would like to add in the future would be read and write receipts, which would ensure all packets get transferred each time.
+
+
+\subsection{Testing}
+
+\subsubsection{Chat server}
+
+We undertook user testing for the chat-server, by setting up one server instance and multiple client instances so that friends and family could test the functionality of the messaging interactions across a network. They noticed some errors where messages would be cut off and would introduce random areas of whitespace, this allowed us to address these issues and fix them. We continued this iterative testing method until the testers expressed satisfaction with the application. We feel as if this testing may not be completely adequate as rare edge case bugs may still persist which future users may encounter. Furthermore, we only managed to test the server's performance with just a few simultaneous connections but this behaviour may change for a larger load size.
+
+\subsubsection{Encryption}
+
+For the encryption side of testing, unit testing functions were introduced. We aimed to have high code coverage in the tests, testing each vector function individually along with how it is used in practice such as for the serialisation tests. The benefit of this was that there was a lesser need to manually check outputs compared to the server side testing. However, a visual approach was still required for testing the randomness of the secret and public matrix generation, as we could not determine whether a vector ``looked random" using code alone. This visual testing fared well as it allowed for us to immediately pinpoint an issue with our misunderstanding of the \texttt{rand()} function, as it actually produced the same vectors for every run of the program. Instead we paired this with \texttt{srand(time(NULL))} to generate different vectors for each run, allowing for prompt debugging.
+
+\section{Reflections}
+
+\subsection{Group reflection}
+
+As a group, we believe that we were able to communicate and work together effectively. We chose to use a Trello board to split up work and track the progress of each individual member and the project as a whole. In addition to using a trello board, we met in person regularly so that we could provide support when necessary and fix any bugs quickly. Another important tool that allowed us to work together effectively was git, each member created and worked on a separate branch which minimised the number of conflicts in our code and allowed us to work on different parts of our solution at the same time.
+Overall, our group felt that this project allowed us to gain a deeper understanding of the C language and specifically allowed us to gain experience with working with low-level concepts such as memory management and pointers.
+
+\vspace{5mm}
+
+If we were to change anything about our approach to this project we would alter the distribution of tasks to allow all group members to gain direct exposure to all parts of the solution. For example, we noticed that some of us focused mainly on the chat server whilst others were handling the encryption scheme in the extension. We believe that each of us could have learned more if we diversified the tasks we completed, as well as aiding to the debugging process as having several people scrutinising the code at different times would have allowed for bugs to be identified earlier, thus saving time that we could have spent on improving other areas of our implementation.
+
+\subsection{Individual reflections}
+
+\subsubsection{Anish Baskaran}
+
+The C project provided me with an insightful understanding on the C language as a whole, allowing me to better understand and appreciate the hidden complexities of most applications. For this project, my main responsibilities were dealing with the memory instructions for both emulator and assembler, along with the bulk of the vector methods and encryption, which were utilised by the client-server code. Prior to the extension, I feel that my greatest weakness was possibly my own confidence. However, by taking ownership of such a critical portion of the project, which would have been required for the rest of the team to add to the client code, I grew a stronger belief in my own capabilities. This realisation allowed me to work at a faster pace, to the point where I could help explain the concept to other team members and assist them in their own code, which relied on the encryption methods. In addition to improving my confidence for independent tasks, I improved my ability to work effectively in a group environment, as we continually used pair programming for our debugging. Having a fresh set of eyes look at code that I had written allowed simple fixes to be made quickly before they grew into something much larger. In future, I would like to understand the code of others more quickly. Luckily, due to proper modularisation of code, we often were not required to understand how another member's function worked, but rather treat it as a ``black box". However, in some cases, where understanding was required, differences in the coding style and methodology between members resulted in confusion. A notable example was when members attempted to access a \texttt{CipherBatch} after using my \texttt{serialiseBatch} function, despite the fact that serialising the batch would free the batch and produce the binary.
+
+\subsubsection{Bhuvan Challa}
+
+The C Project has been invaluable in terms of both the low-level coding concepts I learnt throughout and also coordinating as a team. The freedom to implement in any way really pushed me to research and experiment with different approaches. Additionally, working as a group taught me to adapt to various styles and effectively understand others’ code to aid in debugging . My designated tasks for the emulator and assembler were to implement functions to support some DPI instructions. These had to be created in a modular format so that my peer’s code is compatible with mine. In my opinion, this was a very useful skill to practice as this is expected in the industry whilst working in large groups on commercial products. Along with the implementation, I tried debugging the whole codebase in tandem with my peers, which meant understanding others’ code was vital. The extension stage of the project was the most exciting one, where I helped set up the initial socket code and port forwarding via ngrok, allowing me to study new network topics. I also programmed the key handshake code by combining the encryption algorithm along with the server-client relationship. This was the most fulfilling part of the project, where I was able to develop my understanding of socket data transfers, key distribution, and through this, core C code practices. One of the points I want to improve on for next time is communicating and planning at the very start to ensure we create code that works in unison. This was more apparent in the extension section where we didn’t have a clear idea from the start, and I should have created a basic template so we could have been on the same page, resulting in less repeat work.
+
+
+\subsubsection{Gagan Gnawali}
+
+Throughout this project I have not only gained proficiency in low-level concepts such as memory management and pointer manipulation, but also the higher-level view of coordinating with group members on the design, implementation, and testing of a large project. This has proven to be challenging yet rewarding, as I feel that we supported each other consistently, which allowed us to pool our strengths together. From this and the helpful feedback of the peer assessment, I found that I fit in with the group. Initially, I was overwhelmed due to inexperience with C and the ARM architecture, however, I discovered that I was able to quickly adapt to new tasks and take initiative when organising the group, which I did not previously consider to be my strength. As such, I made substantial contributions to all parts of the project including the initial framework and structure for the client and server code for our extension. This introduced me to concurrency and socket programming in C, which goes beyond what we are taught, whilst also solidifying my understanding of core C concepts of pointers and structs. Additionally, I developed perseverance through extended debugging sessions, often accompanied by my peers. This tenacity is what I wish to replicate in future group projects as it ensures that functional code is delivered in a timely manner, which aids the rest of the group as they may be relying on that code. I believe that my communication could have been improved as I found duplicate code between my contributions and that of others, which would not have occurred if we had liaised earlier. This led to confusion in debugging and merging. As a consequence, I intend to approach future group projects with focus on a consistent delivery of coherent communication to ensure that all collaborators maintain efficiency.
+
+\subsubsection{Kush Patel}
+
+Working on the C project has taught me many things, not only was I able to gain experience working with a new language, I was also introduced to many new concepts many of which I had not really thought about before. One of my main responsibilities and contributions was setting up the initial structure for our solutions to the emulator and assembler, whilst this was initially challenging, I found this to be very rewarding as I was able to gain a sense of how our final solution would work and look. It also allowed me to get a strong understanding of how structs and pointers work in C and also exposed me to other foundational concepts such as file handling and string manipulation. Another important skill I learnt was debugging as I was able to assist other group members to fix logical errors in their code, the most challenging part of this was reading and understanding someone else’s code well enough that I was able to find and fix errors. This took me a while and is a skill I would like to improve on for other upcoming projects. Outside of programming concepts I also learnt many key skills required to work a part of a group. The most important of these was communication, in order to complete tasks on time it was important to coordinate with other team members about my progress so that they could finish their parts. Going forward I would like to improve my communication skills as sometimes I was unable to effectively communicate with my teammates which led to confusion or things taking longer than necessary.
+
+\section{References}
+Peikert, C. (2016) A decade of lattice cryptography. doi:10.1561/9781680831139.
+
 
 \end{document}
