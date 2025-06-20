@@ -546,3 +546,44 @@ void printCipherBatch(CipherBatch *c) {
   printf("\n");
   printf("numBits: %d\n", c->numBits);
 }
+
+FlatCipherBatch serializeCipherBatch(CipherBatch *cb) {
+  FlatCipherBatch fcb;
+  fcb.u_dim = cb->u->dim;
+  for (int i = 0; i < fcb.u_dim; i++) {
+    fcb.u_data[i] = cb->u->data[i];
+  }
+
+  for (int i = 0; i < cb->numBits; i++) {
+    fcb.v[i] = cb->v[i];
+  }
+
+  fcb.numBits = cb->numBits;
+  return fcb;
+}
+
+CipherBatch *deserializeCipherBatch(FlatCipherBatch *fcb) {
+  CipherBatch *cb = malloc(sizeof(CipherBatch));
+
+  cb->u = makeEmptyVector(fcb->u_dim);
+  for (int i = 0; i < fcb->u_dim; i++) {
+    cb->u->data[i] = fcb->u_data[i];
+  }
+
+  cb->v = malloc(fcb->numBits * sizeof(int));
+  for (int i = 0; i < fcb->numBits; i++) {
+    cb->v[i] = fcb->v[i];
+  }
+
+  cb->numBits = fcb->numBits;
+  return cb;
+}
+
+void freeCipherBatch2(CipherBatch* cb) {
+  if (!cb) return;
+  free(cb->u->data);
+  free(cb->u);
+  free(cb->v);
+  free(cb);
+}
+

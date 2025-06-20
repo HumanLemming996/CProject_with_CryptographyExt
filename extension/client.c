@@ -11,8 +11,8 @@
 #include "chat_utilities.h"
 #include "vectors.h"
 
-#define LOCALHOST "0.tcp.eu.ngrok.io"
-#define PORT 17961
+// #define LOCALHOST "2.tcp.eu.ngrok.io"
+// #define PORT 16144
 
 int is_first_client = 0;
 int id;
@@ -71,7 +71,7 @@ Secret deserializePrivateKey(uint16_t* binary) {
 uint16_t* serializePublicKey(keyPair* pair) {
   int matrixElements = pair->A->nrows * pair->A->ncols;
   // nrows + ncols + dim + matrix data + vector data
-  int size = 3 + matrixElements + pair->b->dim;
+  int size = 3 + matrixElements + pair->b->dim; 
 
   uint16_t* binary = malloc(size * sizeof(uint16_t));
   int idx = 0;
@@ -256,7 +256,7 @@ void *read_messages(void *arg) {
 
     if (strncmp("MSG", message, 3) == 0) {
       uint16_t *sb = malloc(sizeof(uint16_t) * MAX_SERIALISED_LEN);
-      recv_all(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN);
+      recv(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
 
       CipherBatch *cb = deserializeBatch(sb);
       char *decrypted = decryptBatch(cb, s);
@@ -268,7 +268,7 @@ void *read_messages(void *arg) {
       }
 
       printf("Client%s: %s\n", message + 3, decrypted);
-
+    
       free(decrypted);
       freeCipherBatch(cb);
 
@@ -304,7 +304,7 @@ void *write_messages(void* arg) {
     snprintf(buff, sizeof(buff), "MSG%d", id);
     write(socket_fd, buff, strlen(buff));
     usleep(10000);
-    send_all(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN);
+    send(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
 
     free(sb);
     //freeCipherBatch(cb);

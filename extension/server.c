@@ -80,7 +80,7 @@ void broadcast_cipher(uint16_t *message, int sender_id) {
     if (clients[i] && clients[i]->id != sender_id) {
       int size = MAX_SERIALISED_LEN * sizeof(uint16_t);
       usleep(10000);
-      send_all(clients[i]->socket_fd, message, size);
+      send(clients[i]->socket_fd, message, size, 0);
     }
   }
 
@@ -215,8 +215,8 @@ void *handle_client(void *arg) {
     if (strncmp(message, "MSG", 3) == 0) {
       int size = MAX_SERIALISED_LEN *sizeof(uint16_t);
       uint16_t *encrypted = malloc(size);
-      recv_all(client->socket_fd, encrypted, size);
-
+      recv(client->socket_fd, encrypted, size, 0);
+      
 
       if (received <= 0) {
       printf("Client %d disconnected\n", client->id);
@@ -272,7 +272,7 @@ int main() {
   int listening = listen(server_socket_fd, BACKLOG);
   assert(listening >= 0);
 
-  printf("Chat Server Started\n");
+  printf("chat server running\n");
 
   while (1) {
       socklen_t client_address_size = sizeof(client_address);
