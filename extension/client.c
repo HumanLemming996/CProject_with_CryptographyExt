@@ -45,7 +45,7 @@ Secret deserializePrivateKey(uint16_t* binary) {
   for (int i = 0; i < dim; i++) {
     s->data[i] = binary[i + 1];
   }
-  free(binary);
+  //free(binary);
   return s;
 }
 
@@ -161,6 +161,8 @@ void *read_messages(void *arg) {
         freeCipherBatch2(encrypted_key_ptr[i]);
       }
 
+      free(encrypted_key_ptr);
+
       printf("Sent encrypted universal key to client %d\n", from_id);
 
       free(other_public_key);
@@ -251,9 +253,10 @@ void *read_messages(void *arg) {
     
       free(decrypted);
       freeCipherBatch(cb);
+
       continue;
     }
-    printf("%s", message);
+    //printf("%s", message);
   }
   return NULL;
 }
@@ -331,7 +334,9 @@ int main() {
 
   //pthread_join(read_thread, &thread_return);
   pthread_join(write_thread, &thread_return);
-  pthread_cancel(&read_thread);
+  pthread_cancel(read_thread);
+  pthread_join(read_thread, NULL);
+ 
 
   close(socket_fd);
   if (private_key) {
