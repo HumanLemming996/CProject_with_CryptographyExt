@@ -11,8 +11,8 @@
 #include "chat_utilities.h"
 #include "vectors.h"
 
-// #define LOCALHOST "2.tcp.eu.ngrok.io"
-// #define PORT 16144
+#define LOCALHOST "5.tcp.eu.ngrok.io"
+#define PORT 15824
 
 int is_first_client = 0;
 int id;
@@ -256,7 +256,7 @@ void *read_messages(void *arg) {
 
     if (strncmp("MSG", message, 3) == 0) {
       uint16_t *sb = malloc(sizeof(uint16_t) * MAX_SERIALISED_LEN);
-      recv(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
+      recv_all(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN);
 
       CipherBatch *cb = deserializeBatch(sb);
       char *decrypted = decryptBatch(cb, s);
@@ -288,7 +288,7 @@ void *write_messages(void* arg) {
     fgets(message, MAX_MSG_LEN, stdin);
 
     if (strncmp(message, "EXIT", 4) == 0) {
-      fprintf(buff, sizeof(buff), "EXIT");
+      snprintf(buff, sizeof(buff), "EXIT");
       write(socket_fd, buff, strlen(buff));
       break;
     }
@@ -304,7 +304,7 @@ void *write_messages(void* arg) {
     snprintf(buff, sizeof(buff), "MSG%d", id);
     write(socket_fd, buff, strlen(buff));
     usleep(10000);
-    send(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
+    send_all(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN);
 
     free(sb);
     //freeCipherBatch(cb);

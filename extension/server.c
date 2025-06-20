@@ -80,7 +80,7 @@ void broadcast_cipher(uint16_t *message, int sender_id) {
     if (clients[i] && clients[i]->id != sender_id) {
       int size = MAX_SERIALISED_LEN * sizeof(uint16_t);
       usleep(10000);
-      send(clients[i]->socket_fd, message, size, 0);
+      send_all(clients[i]->socket_fd, message, size, 0);
     }
   }
 
@@ -215,7 +215,7 @@ void *handle_client(void *arg) {
     if (strncmp(message, "MSG", 3) == 0) {
       int size = MAX_SERIALISED_LEN *sizeof(uint16_t);
       uint16_t *encrypted = malloc(size);
-      recv(client->socket_fd, encrypted, size, 0);
+      recv_all(client->socket_fd, encrypted, size);
       
 
       if (received <= 0) {
