@@ -7,119 +7,289 @@
 #include <string.h>
 #include <unistd.h>
 #include <pthread.h>
+#include <netdb.h>
 #include "chat_utilities.h"
-#include "vectors.c"
+#include "vectors.h"
 
-// 1 - create a socket using socket()
-// 2 - populate the fields in sockaddr_in to represent the server address
-// 3 - connect to the server by connect()
-// 4 - send and receive data by read()/write()
-// 5 - to do: implement multithreading by pthreads to allow the client to
-//            simultaneously listen to server broadcasts and send messages
-static int terminate = 0;
+#define LOCALHOST "0.tcp.eu.ngrok.io"
+#define PORT 17961
+
+int is_first_client = 0;
+int id;
+
 Secret s;
+Matrix *A;
+keyPair *pair;
 
-keyPair *saveKey() {
-    keyPair *keyP = malloc(sizeof(keyPair));
-    // Dimensions
-    int nrows = 8;
-    int ncols = 8;
+uint16_t* private_key;
+uint16_t* public_key;
 
-    // Allocate Matrix A
-    Matrix *A = malloc(sizeof(Matrix));
-    A->nrows = nrows;
-    A->ncols = ncols;
-    A->columns = malloc(ncols * sizeof(Vector*));
-
-    // The matrix data as columns of Vectors
-    int matrix_data[8][8] = {
-        {624, 969, 292, 589, 339, 902, 619, 288},
-        {152, 799, 226, 395, 512, 790, 624, 729},
-        {640, 775, 200, 856, 932, 222, 178, 936},
-        {794, 371, 482, 665, 956, 293, 778, 838},
-        {995, 988, 471, 342, 452, 246, 160, 17},
-        {619, 422, 648, 974, 612, 341, 1009, 362},
-        {844, 863, 382, 827, 959, 790, 917, 95},
-        {491, 153, 453, 777, 620, 703, 829, 506}
-    };
-
-    // Allocate each column Vector and fill data
-    for (int j = 0; j < ncols; ++j) {
-        A->columns[j] = malloc(sizeof(Vector));
-        A->columns[j]->dim = nrows;
-        A->columns[j]->data = malloc(nrows * sizeof(int));
-        for (int i = 0; i < nrows; ++i) {
-            A->columns[j]->data[i] = matrix_data[i][j];
-        }
-    }
-
-    // Allocate Vector b
-    Vector *b = malloc(sizeof(Vector));
-    b->dim = 8;
-    b->data = malloc(8 * sizeof(int));
-    int b_data[8] = {41, 233, 256, 162, 935, 529, 335, 994};
-    for (int i = 0; i < 8; ++i) {
-        b->data[i] = b_data[i];
-    }
-
-    // Initialize keyPair
-    keyP->A = A;
-    keyP->b = b;
-
-
-    return keyP;
+ssize_t recv_all(int socket, void *buffer, size_t length) {
+  size_t total_received = 0;
+  while (total_received < length) {
+    ssize_t received = recv(socket, (char*)buffer + total_received, length - total_received, 0);
+    if (received <= 0) return -1;
+    total_received += received;
+  }
+  return total_received;
 }
 
-
-void saveSecret() {
-  Secret sec = malloc(sizeof(Vector));
-  sec->dim = 8;
-  sec->data = malloc(sec->dim * sizeof(int));
-  sec->data[0] = 357;
-  sec->data[1] = 19;
-  sec->data[2] = 74;
-  sec->data[3] = 601;
-  sec->data[4] = 505;
-  sec->data[5] = 481;
-  sec->data[6] = 636;
-  sec->data[7] = 852;
-
-  s = sec;
+ssize_t send_all(int socket, const void *buffer, size_t length) {
+  size_t total_sent = 0;
+  while (total_sent < length) {
+    ssize_t sent = send(socket, (char*)buffer + total_sent, length - total_sent, 0);
+    if (sent <= 0) return -1;
+    total_sent += sent;
+  }
+  return total_sent;
 }
 
+uint16_t* serializePrivateKey(Secret s) {
+  uint16_t dim = s->dim;
+  int size = 1 + dim;
+  uint16_t* binary = malloc(size * sizeof(uint16_t));
+
+  binary[0] = dim;
+  for (int i = 0; i < dim; i++) {
+    binary[i + 1] = s->data[i];
+  }
+
+  return binary;
+}
+
+Secret deserializePrivateKey(uint16_t* binary) {
+  uint16_t dim = binary[0];
+  Secret s = makeEmptyVector(dim);
+
+  for (int i = 0; i < dim; i++) {
+    s->data[i] = binary[i + 1];
+  }
+  //free(binary);
+  return s;
+}
+
+uint16_t* serializePublicKey(keyPair* pair) {
+  int matrixElements = pair->A->nrows * pair->A->ncols;
+  // nrows + ncols + dim + matrix data + vector data
+  int size = 3 + matrixElements + pair->b->dim;
+
+  uint16_t* binary = malloc(size * sizeof(uint16_t));
+  int idx = 0;
+
+  binary[idx++] = pair->A->nrows;
+  binary[idx++] = pair->A->ncols;
+
+  for (int col = 0; col < pair->A->ncols; col++) {
+    for (int row = 0; row < pair->A->nrows; row++) {
+      binary[idx++] = pair->A->columns[col]->data[row];
+    }
+  }
+
+  binary[idx++] = pair->b->dim;
+
+  for (int i = 0; i < pair->b->dim; i++) {
+    binary[idx++] = pair->b->data[i];
+  }
+
+  return binary;
+}
+
+keyPair* deserializePublicKey(uint16_t* binary) {
+  int idx = 0;
+
+  uint16_t nrows = binary[idx++];
+  uint16_t ncols = binary[idx++];
+
+  Matrix* A = createMatrix(nrows, ncols);
+  for (int col = 0; col < ncols; col++) {
+    for (int row = 0; row < nrows; row++) {
+      A->columns[col]->data[row] = binary[idx++];
+    }
+  }
+
+  uint16_t dim = binary[idx++];
+
+  Vector* b = makeEmptyVector(dim);
+  for (int i = 0; i < dim; i++) {
+    b->data[i] = binary[idx++];
+  }
+
+  keyPair* pair = malloc(sizeof(keyPair));
+  pair->A = A;
+  pair->b = b;
+
+  return pair;
+}
+
+void generateKeys() {
+  s = genSecret(128);
+  A = genPublicMatrix(128, 128);
+  pair = genKeyPair(A, s);
+
+  private_key = serializePrivateKey(s);
+  public_key = serializePublicKey(pair);
+}
+
+void write_public_key_cmd(int socket_fd, int id) {
+  char buff[64];
+  snprintf(buff, sizeof(buff), "PUBKEY:%d", id);
+  write(socket_fd, buff, strlen(buff));
+}
 
 void *read_messages(void *arg) {
-  saveSecret();
   int socket_fd = *(int *)arg;
 
+  // now read broadcasted messages
+  char message[MAX_MSG_LEN] = "\0";
+
   while (1) {
-    uint16_t *sb = malloc(sizeof(uint16_t) * MAX_SERIALISED_LEN);
-    ssize_t received = recv(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
+    bzero(message, MAX_MSG_LEN);
+    read(socket_fd, message, MAX_MSG_LEN);
 
-    CipherBatch *cb = deserializeBatch(sb);
-    char *message = decryptBatch(cb, s);
+    if (strncmp("FIRST_CLIENT", message, 12) == 0) {
+      is_first_client = 1;
+      printf("You are the first client - generating universal key...\n");
+      generateKeys();
+      printf("Universal key generated. Ready to chat!\n");
 
-    if (*message == '\0') {
+      //printVector(s); Checks secret is same initiator client
+
       continue;
     }
 
-    printf("%s\n", message);
-  
-    free(message);
-    freeCipherBatch(cb);
+    if (strncmp("PUBKEY:", message, 7) == 0 && is_first_client) {
+      int from_id = atoi(message + 7);
+      printf("Received public key from client %d, encrypting universal key...\n", from_id);
+
+      uint16_t* other_public_key = malloc(16515 * sizeof(uint16_t));
+      recv_all(socket_fd, other_public_key, 16515 * sizeof(uint16_t));
+
+      keyPair* other_pair = deserializePublicKey(other_public_key);
+
+      CipherBatch** encrypted_key_ptr = encrypt16(private_key, other_pair, NUM_CIPHER_BATCHES);
+
+      char buff[32];
+      snprintf(buff, sizeof(buff), "EKEY%d", from_id);
+      write(socket_fd, buff, strlen(buff));
+      usleep(10000);
+
+      for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+        FlatCipherBatch flat = serializeCipherBatch(encrypted_key_ptr[i]);
+        send_all(socket_fd, &flat, sizeof(FlatCipherBatch));
+        freeCipherBatch2(encrypted_key_ptr[i]);
+      }
+
+      free(encrypted_key_ptr);
+
+      printf("Sent encrypted universal key to client %d\n", from_id);
+
+      free(other_public_key);
+      freeKeyPair(other_pair);
+      continue;
+    }
+
+    if (strncmp("EKEY", message, 4) == 0 && !is_first_client) {
+      printf("Receiving encrypted universal key...\n");
+
+      CipherBatch** encrypted_key_ptr = malloc(NUM_CIPHER_BATCHES * sizeof(CipherBatch*));
+
+      for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+        FlatCipherBatch flat;
+        ssize_t received = recv_all(socket_fd, &flat, sizeof(FlatCipherBatch));
+        if (received != sizeof(FlatCipherBatch)) {
+          fprintf(stderr, "ERROR: Expected %zu bytes, received %zd\n", sizeof(FlatCipherBatch), received);
+          for (int j = 0; j < i; j++) {
+            if (encrypted_key_ptr[j]) free(encrypted_key_ptr[j]);
+          }
+          free(encrypted_key_ptr);
+          return NULL;
+        }
+
+        encrypted_key_ptr[i] = deserializeCipherBatch(&flat);
+      }
+
+      uint16_t** decrypted_batches = decrypt16(encrypted_key_ptr, s, NUM_CIPHER_BATCHES);
+
+      int total_elements = NUM_CIPHER_BATCHES;
+
+      uint16_t* decrypted_private_key = malloc(total_elements * sizeof(uint16_t));
+
+      for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+        decrypted_private_key[i] = decrypted_batches[i][0];
+
+        free(decrypted_batches[i]);
+      }
+
+      free(decrypted_batches);
+
+      if (s) {
+        free(s->data);
+        free(s);
+      }
+      if (pair) {
+        freeKeyPair(pair);
+      }
+
+      s = deserializePrivateKey(decrypted_private_key);
+      pair = genKeyPair(A, s);
+
+      if (private_key) {
+        free(private_key);
+      }
+      private_key = decrypted_private_key;
+
+      if (public_key) {
+        free(public_key);
+      }
+      public_key = serializePublicKey(pair);
+
+      printf("Universal key received! Ready to chat!\n");
+
+      // printVector(s);
+
+      for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
+        if (encrypted_key_ptr[i]) freeCipherBatch2(encrypted_key_ptr[i]);
+      }
+      free(encrypted_key_ptr);
+      continue;
+    }
+
+    if (strncmp("MSG", message, 3) == 0) {
+      uint16_t *sb = malloc(sizeof(uint16_t) * MAX_SERIALISED_LEN);
+      recv_all(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN);
+
+      CipherBatch *cb = deserializeBatch(sb);
+      char *decrypted = decryptBatch(cb, s);
+
+      if (*decrypted == '\0') {
+        free(decrypted);
+        freeCipherBatch(cb);
+        continue;
+      }
+
+      printf("Client%s: %s\n", message + 3, decrypted);
+
+      free(decrypted);
+      freeCipherBatch(cb);
+
+      continue;
+    }
+    //printf("%s", message);
   }
   return NULL;
 }
 
 void *write_messages(void* arg) {
-  keyPair *keyP = saveKey();
   int socket_fd = *(int *)arg;
   char *message = malloc(MAX_MSG_LEN);
+  char buff[64] = "\0";
 
   while (1) {
     fgets(message, MAX_MSG_LEN, stdin);
 
-    if (strncmp(message, "exit", 4) == 0) {
+    if (strncmp(message, "EXIT", 4) == 0) {
+      snprintf(buff, sizeof(buff), "EXIT");
+      write(socket_fd, buff, strlen(buff));
       break;
     }
 
@@ -128,14 +298,18 @@ void *write_messages(void* arg) {
       *new_line = '\0';
     }
 
-    CipherBatch *cb = encryptBatch(message, keyP);
+    CipherBatch *cb = encryptBatch(message, pair);
     uint16_t *sb = serializeBatch(cb);
 
-    send(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
+    snprintf(buff, sizeof(buff), "MSG%d", id);
+    write(socket_fd, buff, strlen(buff));
+    usleep(10000);
+    send_all(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN);
 
     free(sb);
-    freeCipherBatch(cb);
+    //freeCipherBatch(cb);
   }
+  free(message);
   return NULL;
 }
 
@@ -155,18 +329,50 @@ int main() {
   server_address.sin_port = htons(PORT); // convert port from little endian to big endian
   server_address.sin_family = AF_INET;
   // dealing with local host for now
-  inet_pton(AF_INET, LOCALHOST, &server_address.sin_addr);
-
+  struct hostent *he = gethostbyname(LOCALHOST);
+  if (he == NULL) {
+    fprintf(stderr, "Failed to resolve hostname %s\n", LOCALHOST);
+    exit(1);
+  }
+  memcpy(&server_address.sin_addr, he->h_addr_list[0], he->h_length);
+  // inet_pton(AF_INET, LOCALHOST, &server_address.sin_addr);
   // now connect to the server
   int connection = connect(socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
   assert(connection >= 0);
 
   // create 2 threads to do read and write operations
+  recv_all(socket_fd, &id, sizeof(int));
+
   pthread_create(&read_thread, NULL, read_messages, (void *)&socket_fd);
   pthread_create(&write_thread, NULL, write_messages, (void *)&socket_fd);
-  pthread_join(read_thread, &thread_return);
-  pthread_join(write_thread, &thread_return);
 
-  // closing connection
+  sleep(1);  // 1 second delay
+
+  if (!is_first_client) {
+    printf("Generating temporary keys and requesting universal key...\n");
+    generateKeys();
+    write_public_key_cmd(socket_fd, id);
+    usleep(10000);
+    send_all(socket_fd, public_key, 16515 * sizeof(uint16_t));
+    printf("Sent public key, waiting for universal key...\n");
+  }
+
+  //pthread_join(read_thread, &thread_return);
+  pthread_join(write_thread, &thread_return);
+  pthread_cancel(read_thread);
+  pthread_join(read_thread, NULL);
+
+
   close(socket_fd);
+  if (private_key) {
+    bzero(private_key, sizeof(uint16_t) * 129);
+    free(private_key);
+  }
+  if (public_key) {
+    bzero(public_key, sizeof(uint16_t) * 16515);
+    free(public_key);
+  }
+  freeVector(s);
+  freeKeyPair(pair);
+  freeMatrix(A);
 }
