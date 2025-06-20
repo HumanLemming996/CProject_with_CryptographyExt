@@ -9,10 +9,10 @@
 #include <pthread.h>
 #include <netdb.h>
 #include "chat_utilities.h"
-#include "vectors.c"
+#include "vectors.h"
 
-// #define LOCALHOST "2.tcp.eu.ngrok.io"
-// #define PORT 16144
+#define LOCALHOST "5.tcp.eu.ngrok.io"
+#define PORT 12272
 
 int is_first_client = 0;
 int id;
@@ -24,6 +24,25 @@ keyPair *pair;
 uint16_t* private_key;
 uint16_t* public_key;
 
+ssize_t recv_all(int socket, void *buffer, size_t length) {
+  size_t total_received = 0;
+  while (total_received < length) {
+    ssize_t received = recv(socket, (char*)buffer + total_received, length - total_received, 0);
+    if (received <= 0) return -1;
+    total_received += received;
+  }
+  return total_received;
+}
+
+ssize_t send_all(int socket, const void *buffer, size_t length) {
+  size_t total_sent = 0;
+  while (total_sent < length) {
+    ssize_t sent = send(socket, (char*)buffer + total_sent, length - total_sent, 0);
+    if (sent <= 0) return -1;
+    total_sent += sent;
+  }
+  return total_sent;
+}
 
 uint16_t* serializePrivateKey(Secret s) {
   uint16_t dim = s->dim;
@@ -119,7 +138,6 @@ void write_public_key_cmd(int socket_fd, int id) {
 
 void *read_messages(void *arg) {
   int socket_fd = *(int *)arg;
-  static int initialized = 0;
 
   // now read broadcasted messages
   char message[MAX_MSG_LEN] = "\0";
@@ -144,7 +162,7 @@ void *read_messages(void *arg) {
       printf("Received public key from client %d, encrypting universal key...\n", from_id);
 
       uint16_t* other_public_key = malloc(16515 * sizeof(uint16_t));
-      recv(socket_fd, other_public_key, 16515 * sizeof(uint16_t), 0);
+      recv_all(socket_fd, other_public_key, 16515 * sizeof(uint16_t));
 
       keyPair* other_pair = deserializePublicKey(other_public_key);
 
@@ -157,7 +175,7 @@ void *read_messages(void *arg) {
 
       for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
         FlatCipherBatch flat = serializeCipherBatch(encrypted_key_ptr[i]);
-        send(socket_fd, &flat, sizeof(FlatCipherBatch), 0);
+        send_all(socket_fd, &flat, sizeof(FlatCipherBatch));
       }
 
       printf("Sent encrypted universal key to client %d\n", from_id);
@@ -173,7 +191,7 @@ void *read_messages(void *arg) {
 
       for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
         FlatCipherBatch flat;
-        ssize_t received = recv(socket_fd, &flat, sizeof(FlatCipherBatch), MSG_WAITALL);
+        ssize_t received = recv_all(socket_fd, &flat, sizeof(FlatCipherBatch));
         if (received != sizeof(FlatCipherBatch)) {
           fprintf(stderr, "ERROR: Expected %zu bytes, received %zd\n", sizeof(FlatCipherBatch), received);
           for (int j = 0; j < i; j++) {
@@ -234,7 +252,7 @@ void *read_messages(void *arg) {
 
     if (strncmp("MSG", message, 3) == 0) {
       uint16_t *sb = malloc(sizeof(uint16_t) * MAX_SERIALISED_LEN);
-      ssize_t received = recv(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
+      recv(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
 
       CipherBatch *cb = deserializeBatch(sb);
       char *decrypted = decryptBatch(cb, s);
@@ -243,7 +261,7 @@ void *read_messages(void *arg) {
         continue;
       }
 
-      printf("%s\n", decrypted);
+      printf("Client%s: %s\n", message + 3, decrypted);
     
       free(decrypted);
       freeCipherBatch(cb);
@@ -274,7 +292,7 @@ void *write_messages(void* arg) {
     CipherBatch *cb = encryptBatch(message, pair);
     uint16_t *sb = serializeBatch(cb);
 
-    snprintf(buff, sizeof(buff), "MSG");
+    snprintf(buff, sizeof(buff), "MSG%d", id);
     write(socket_fd, buff, strlen(buff));
     usleep(10000);
     send(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
@@ -301,14 +319,19 @@ int main() {
   server_address.sin_port = htons(PORT); // convert port from little endian to big endian
   server_address.sin_family = AF_INET;
   // dealing with local host for now
-  inet_pton(AF_INET, LOCALHOST, &server_address.sin_addr);
+  struct hostent *he = gethostbyname(LOCALHOST);
+  if (he == NULL) {
+    fprintf(stderr, "Failed to resolve hostname %s\n", LOCALHOST);
+    exit(1);
+  }
+  memcpy(&server_address.sin_addr, he->h_addr_list[0], he->h_length);
 
   // now connect to the server
   int connection = connect(socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
   assert(connection >= 0);
 
   // create 2 threads to do read and write operations
-  recv(socket_fd, &id, sizeof(int), 0);
+  recv_all(socket_fd, &id, sizeof(int));
 
   pthread_create(&read_thread, NULL, read_messages, (void *)&socket_fd);
   pthread_create(&write_thread, NULL, write_messages, (void *)&socket_fd);
@@ -320,7 +343,7 @@ int main() {
     generateKeys();
     write_public_key_cmd(socket_fd, id);
     usleep(10000);
-    ssize_t sent = send(socket_fd, public_key, 16515 * sizeof(uint16_t), MSG_NOSIGNAL);
+    send_all(socket_fd, public_key, 16515 * sizeof(uint16_t));
     printf("Sent public key, waiting for universal key...\n");
   }
 

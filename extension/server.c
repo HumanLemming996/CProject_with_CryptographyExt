@@ -24,6 +24,26 @@ static int client_count = 0;
 static int client_id_counter = 0;
 static int server_socket_fd;
 
+ssize_t recv_all(int socket, void *buffer, size_t length) {
+  size_t total_received = 0;
+  while (total_received < length) {
+    ssize_t received = recv(socket, (char*)buffer + total_received, length - total_received, 0);
+    if (received <= 0) return -1;
+    total_received += received;
+  }
+  return total_received;
+}
+
+ssize_t send_all(int socket, const void *buffer, size_t length) {
+  size_t total_sent = 0;
+  while (total_sent < length) {
+    ssize_t sent = send(socket, (char*)buffer + total_sent, length - total_sent, 0);
+    if (sent <= 0) return -1;
+    total_sent += sent;
+  }
+  return total_sent;
+}
+
 
 void add_client(client_t *client) {
   pthread_mutex_lock(&clients_mutex);
@@ -59,6 +79,7 @@ void broadcast_cipher(uint16_t *message, int sender_id) {
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (clients[i] && clients[i]->id != sender_id) {
       int size = MAX_SERIALISED_LEN * sizeof(uint16_t);
+      usleep(10000);
       send(clients[i]->socket_fd, message, size, 0);
     }
   }
@@ -71,7 +92,7 @@ void broadcast_message(char *message, int sender_id) {
 
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (clients[i] && clients[i]->id != sender_id) {
-      ssize_t sent = write(clients[i]->socket_fd, message, strlen(message));
+      write(clients[i]->socket_fd, message, strlen(message));
     }
   }
 
@@ -95,7 +116,7 @@ void send_to_client(int target_id, CipherBatch **message) {
     if (clients[i] && clients[i]->id == target_id) {
       for (int j = 0; j < NUM_CIPHER_BATCHES; j++) {
         FlatCipherBatch flat = serializeCipherBatch(message[j]);
-        send(clients[i]->socket_fd, &flat, sizeof(FlatCipherBatch), 0);
+        send_all(clients[i]->socket_fd, &flat, sizeof(FlatCipherBatch));
       }
       break;
     }
@@ -107,7 +128,7 @@ void send_to_client_PB(int target_id, uint16_t *message) {
   pthread_mutex_lock(&clients_mutex);
   for (int i = 0; i < MAX_CLIENTS; i++) {
     if (clients[i] && clients[i]->id == target_id) {
-      send(clients[i]->socket_fd, message, 16515 * sizeof(uint16_t), 0);
+      send_all(clients[i]->socket_fd, message, 16515 * sizeof(uint16_t));
       break;
     }
   }
@@ -145,7 +166,7 @@ void *handle_client(void *arg) {
 
     if (strncmp(message, "PUBKEY:", 7) == 0) {
       uint16_t* other_public_key = malloc(16515 * sizeof(uint16_t));
-      ssize_t received_bytes = recv(client->socket_fd, other_public_key, 16515 * sizeof(uint16_t), 0);
+      ssize_t received_bytes = recv_all(client->socket_fd, other_public_key, 16515 * sizeof(uint16_t));
 
       if (received_bytes != 16515 * sizeof(uint16_t)) {
         printf("Error: Expected %zu bytes, received %zd bytes\n",
@@ -169,7 +190,7 @@ void *handle_client(void *arg) {
 
       for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
         FlatCipherBatch flat;
-        ssize_t rcvd = recv(client->socket_fd, &flat, sizeof(FlatCipherBatch), MSG_WAITALL);
+        ssize_t rcvd = recv_all(client->socket_fd, &flat, sizeof(FlatCipherBatch));
         if (rcvd != sizeof(FlatCipherBatch)) {
           fprintf(stderr, "Error: Expected %zu bytes for FlatCipherBatch, got %zd\n", sizeof(FlatCipherBatch), rcvd);
           for (int j = 0; j < i; j++) freeCipherBatch2(encrypted_key_ptr[j]);
@@ -264,7 +285,7 @@ int main() {
       client->address = client_address;
       client->id = client_id_counter++;
       add_client(client);
-      send(client->socket_fd, &(client->id), sizeof(int), 0);
+      send_all(client->socket_fd, &(client->id), sizeof(int));
 
       if (client_count == 1) {
         write(client->socket_fd, "FIRST_CLIENT", MAX_MSG_LEN);
