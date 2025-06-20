@@ -7,6 +7,6 @@
 void removeWhitespace(char *str);
 char *skipWhitespace(char *str);
 instr_type_t decodeGroup(char *mnemonic);
-int findLabel(char *name);
+uint32_t getLabelAddress(char *labelName);
 
 #endif //UTILITY_FUNCS_H

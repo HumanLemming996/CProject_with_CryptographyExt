@@ -2,32 +2,56 @@
 #include <stdint.h>
 #include <stdio.h>
 #include "definitions.h"
+#include "utility_funcs.h"
 
+void decodeGroup(state_t *state) {
+  uint32_t instruction = state->instruction;
+
+  // check if instruction is halt
+  if (instruction == HALT_INSTR) {
+    state->terminated = 1;
+    state->instr_type = HALT;
+    state->registers[PC] -= 4;
+  } else if (((instruction >> 26) & FIRST_3_BITS) == 0x5) {
+    state->instr_type = BRANCH;
+  } else if (((instruction >> 25) & 0x5) == 0x4) {
+    state->instr_type = SDT;
+  } else if (((instruction >> 25) & FIRST_3_BITS) == 0x5) {
+    state->instr_type = DPI_REG;
+  } else if (((instruction >> 26) & FIRST_3_BITS) == 0x4) {
+    state->instr_type = DPI_IMM;
+  }
+}
+/*
+ * The following function analyses the instruction and extracts the relevant information
+ * for each type of instruction into a dedicated struct stored within a union in the state
+*/
 void decodeBranch(state_t *state) {
   uint32_t instruction = state->instruction;
   switch ((instruction & 0xE0000000) >> 29) {
     case 6:
-      state->Branch.xn = (instruction >> 5) & 0x1F;
+      state->Branch.xn = (instruction >> 5) & FIRST_5_BITS;
       state->Branch.is_Reg = 1;
       state->Branch.is_Cond = 0;
       break;
     case 2: {
-      int32_t simm19 = (int32_t)(instruction << 8) >> 13;
-      state->Branch.offset = (int64_t)simm19 * 4;
-      state->Branch.cond = instruction & 0xF;
+      // Shift instruction by 5 before extending to remove condition in bits 0-4
+      int64_t simm19 = signExtend(instruction >> 5, 19);
+      state->Branch.offset = simm19 * 4;
+      state->Branch.cond = instruction & FIRST_4_BITS;
       state->Branch.is_Cond = 1;
       state->Branch.is_Reg = 0;
       break;
     }
     case 0: {
-      int32_t simm26 = (int32_t)(instruction << 6) >> 6;
-      state->Branch.offset = (int64_t)simm26 * 4;
+      int64_t simm26 = signExtend(instruction, 26);
+      state->Branch.offset = simm26 * 4;
       state->Branch.is_Cond = 0;
       state->Branch.is_Reg = 0;
       break;
     }
     default:
-      fprintf(stderr, "Unknown branch instruction");
+      fprintf(stderr, "Unknown Branch instruction");
       state->terminated = 1;
       break;
   }
@@ -59,36 +83,8 @@ void decodeDPIReg(state_t *state) {
   } else if ((info->M == 1) && (info->opr == 0x8)) {
     info->is_Mul = 1;
     info->ra = info->operand & 0x1F;
-    // int x = (info->operand >> 5) & 0x1;
   } else {
-    fprintf(stderr, "Undefined DPI Instruction\n");
-  }
-
-  // uint8_t shift = (instruction >> 22) & 0x3;
-  // uint8_t N_bit = (instruction >> 21) & 0x1;
-
-  // Can add more fields to support
-  // the shift type at decode rather than at execute
-  //info->shift_type = shift;
-  //info->N = N;
-}
-
-void decodeGroup(state_t *state) {
-  uint32_t instruction = state->instruction;
-
-  // check if instruction is halt
-  if (instruction == HALT_INSTR) {
-    state->terminated = 1;
-    state->instr_type = HALT;
-    state->registers[PC] -= 4;
-  } else if (((instruction >> 26) & 0x7) == 0x5) {
-    state->instr_type = BRANCH;
-  } else if (((instruction >> 25) & 0x5) == 0x4) {
-    state->instr_type = SDT;
-  } else if (((instruction >> 25) & 0x7) == 0x5) {
-    state->instr_type = DPI_REG;
-  } else if (((instruction >> 26) & 0x7) == 0x4) {
-    state->instr_type = DPI_IMM;
+    fprintf(stderr, "Unknown Data Processing (Register) instruction\n");
   }
 }
 
@@ -101,7 +97,6 @@ void decodeSDT(state_t *state) {
   dec_inf->operand = (instr >> 10) & FIRST_12_BITS;
   dec_inf->xn = (instr >> 5) & FIRST_5_BITS;
   dec_inf->rt = instr & FIRST_5_BITS;
-  // Otherwise, nothing happens, go to next decode function
 }
 
 void decodeDPIImm(state_t *state) {
@@ -131,14 +126,14 @@ void decodeDPIImm(state_t *state) {
       const uint32_t hw = (instruction >> 21) & FIRST_2_BITS;
       // in 32 bit mode hw can only be 0 or 1
       if (!dec_inf->sf && hw > 1) {
-        fprintf(stderr, "Unknown DPI Instruction");
+        fprintf(stderr, "Unknown Data Processing (Immediate) instruction\n");
       }
       dec_inf->operand = operand;
       dec_inf->hw = hw;
       break;
 
     default:
-      fprintf(stderr, "Unknown DPI Instruction");
+      fprintf(stderr, "Unknown Data Processing (Immediate) instruction\n");
       state->terminated = 1;
       break;
   }

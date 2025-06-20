@@ -1,17 +1,23 @@
 
 #include "utility_funcs.h"
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "definitions.h"
 
-
+/*
+ * Takes a string and will remove all whitespace characters from it
+ */
 void removeWhitespace(char *str) {
     int start = 0;
     int end = strlen(str) - 1;
-    while (str[start] == ' ' || str[start] == '\n' || str[start] == '\r') {
+    while (isspace(str[start])) {
         start++;
     }
 
-    while (end >= start && (str[end] == ' ' || str[end] == '\n' || str[end] == '\r')) {
+    while (end >= start && isspace(str[end])) {
         end--;
     }
 
@@ -21,6 +27,9 @@ void removeWhitespace(char *str) {
     str[end - start + 1] = '\0';
 }
 
+/*
+ * Takes in a string and will return a pointer to the next non-whitespace character
+ */
 char *skipWhitespace(char *str) {
     while (*str == ' ' || *str == '\n') {
         str++;
@@ -28,6 +37,9 @@ char *skipWhitespace(char *str) {
     return str;
 }
 
+/*
+ * Returns the enum type of instruction based off of the mnemonic
+ */
 instr_type_t decodeGroup(char *mnemonic) {
     // ARITH
     if (strcmp(mnemonic, "add") == 0 || strcmp(mnemonic, "adds") == 0 ||
@@ -68,13 +80,21 @@ instr_type_t decodeGroup(char *mnemonic) {
     if (strcmp(mnemonic, ".int") == 0) {
         return DIRECTIVE;
     }
+
+    fprintf(stderr, "Unknown mnemonic\n");
+    exit(EXIT_FAILURE);
 }
 
-int findLabel(char *name) {
-    for (int i = 0; i <label_count; i++) {
-        if (strcmp(labels[i].name, name) == 0) {
-            return i;
+/*
+ * Returns the address associated with provided label
+ */
+uint32_t getLabelAddress(char *labelName) {
+    for (int i = 0; i < label_count; i++) {
+        label_t label = labels[i];
+        if (strcmp(label.name, labelName) == 0) {
+            return label.address;
         }
     }
-    return -1;
+    fprintf(stderr, "Error: Label not found\n");
+    exit(EXIT_FAILURE);
 }

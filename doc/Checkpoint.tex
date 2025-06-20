@@ -1,30 +1,78 @@
 \documentclass[11pt]{article}
 
 \usepackage{fullpage}
+\usepackage[a4paper, portrait, margin=1.5cm]{geometry}
 
 \begin{document}
 
-\title{ARM Checkpoint... }
-\author{TODO}
+\title{C Project Interim Checkpoint Report}
+\author{Anish Baskaran, Bhuvan Challa, Gagan Gnawali, Kush Patel}
 
 \maketitle
+\setlength{\parindent}{0cm}
 
 \section{Group Organisation}
 
-Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor
-incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis
-nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu
-fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-culpa qui officia deserunt mollit anim id est laborum.
+\subsection{Division and Coordination of work}
+
+In our first meeting, we formulated an overall framework for our solution which included the format of the CPU state and decoded information of instructions as structs. Following this, we were able to break down the remaining problem of processing instructions into smaller sub tasks by classifying instruction type (Data Processing Immediate, Data Processing Register, Branch, Single Data Transfer) and further into the decoding and executing of each instruction type. This allowed us to define independent functions that we assigned to each other equally.
+
+\vspace{5mm}
+
+We made substantial use of branches and merging in git, which allowed us to coordinate our contributions with merge conflicts being trivially resolved. To keep track of progress, we regularly updated our shared trello board by noting any checkpoints or setbacks that we faced. This was followed by meetings online and in person for testing and debugging which allowed each member to contribute fresh ideas to improve our solution.
+
+\subsection{Group reflection}
+
+Overall, we are working really well, whether it is task breakdown or constant communication and critical feedback for each other’s work. We have, from the very start of the project, decided on ideas together and split the work to create independently and then review. This cycle has proved to be efficient since we finished the coding phase of Emulate rapidly with minimal bugs to resolve. Even in the debugging phase, we planned online calls to go through the codebase for errors. This was streamlined even more from using the Trello board that helped us keep on track throughout.
+
+\vspace{5mm}
+
+One aspect that could be improved would be more group coding sessions since most of the time we coded independently on separate branches. For the next stages of the project, concepts like paired programming might aid in squashing more bugs in the development stage and allow for better strategies to be used, as a fresh set of eyes can view the problem from a different perspective.
 
 \section{Implementation Strategies}
 
-Lorem ipsum dolor sit amet, consectetur adipisicing elit, sed do eiusmod tempor
-incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis
-nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu
-fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in
-culpa qui officia deserunt mollit anim id est laborum.
+\subsection{General ideas}
+
+We created multiple data structures that we used to store and transfer information between functions. Our main struct was \texttt{state\_t} which was used to store the values in the registers, memory and also all the decoded information for each instruction. We made use of enums to classify instruction types and make our code more readable. We also used macros to define bit masks and flags, this reduced the repetition of code and the use of magic numbers throughout our code.
+
+\vspace{5mm}
+
+Our emulator followed the fetch, decode and execute cycle by processing each instruction sequentially and updating the information within the \texttt{state\_t} struct throughout the cycle. Additionally, at each stage of the cycle we made sure to include error checking so that any poorly structured instructions were detected and informative error messages were produced, which made identifying specific errors easier.
+
+\subsection{Structure of \texttt{emulate.c}}
+
+In order to manage our codebase we decided to split our solution into multiple source and header files. These were:
+
+\begin{itemize}
+
+\item \texttt{emulate.c}: Contains the main loop for our emulator and the main decode and execute functions that called instruction specific decode and execute functions.
+
+\item \texttt{decode\_funcs.c/h}: Contains the decode functions for each instructions group type.
+
+\item \texttt{execute\_funcs.c/h}: Similar to \texttt{decode\_funcs}, contains the execute functions for each instruction group type.
+
+\item \texttt{utility\_funcs.c/h}: Contains helper functions that are used by the decode and execute functions.
+
+\item \texttt{io\_funcs.c/h}: Contains the \texttt{readBinary} and \texttt{printState} functions.
+
+\item \texttt{definitions.h}: Contains all the macros, enums and struct definitions we used throughout the program.
+
+\end{itemize}
+
+We felt that this structure made it easy for a reader to follow the flow of the program and also made our code more maintainable as each cycle stage had its own file and so implementing additional functionality would be simple. We also chose to add comments throughout our code that gave explanations for each function. Not only did this make it easier for others to read and understand our code but we also found that it made debugging easier as other group members could understand each function and provide assistance when required.
+
+
+
+\subsection{Re-usability of code for \texttt{assemble.c}}
+
+We are planning to reuse some of the structs, macros, and data structures defined for the emulator in our assembler design. For example the \texttt{decoded\_t} structure defined in the \texttt{definitions.h} macro can be reused with slight modifications to support the encode functions in the assembler. This is because it stores the same fields such as \texttt{opc}, \texttt{opi}, and others which are used in the instructions. Moreover, definitions for bit masks and shift constants will be reused in the assembler. Finally,  enums used to represent instructions such as \texttt{MOVN} and \texttt{MOVK} in \texttt{dpi\_wmov\_ins} can also be applied again. An abstract concept we will reutilise is the destructuring of work into modular files and then into the respective Branch, Data Processing Register, Data Processing Immediate and Single Data Transfer instructions which enables clearer organisation and testing since they are distinct sections.
+
+\subsection{Potential implementation challenges}
+
+In our future implementation tasks, we will be required to effectively divide out workload which may prove to be a difficulty due to the differing sizes of encode logics and our differing requirements. For example, the encoding of Single Data Transfer would require labels almost exclusively, while Data Processing would require shift operations to be encoded. By having these tasks, if the workload is split in the same way, it may be overwhelming, so instead, to mitigate this, we could have a base structure set out for the parsing beforehand. This allows each group member to work effectively. By splitting tasks by instruction type again, after the base structure is defined, we will be able to construct the project code without being dependent on other members, making testing and debugging an efficient process.
+
+\vspace{5mm}
+
+Likewise, in the future we may implement a union based \texttt{decoded\_t} struct in \texttt{definitions.h}. This could introduce a range of bugs regarding improper tag usage and memory accesses, which may render our emulator unusable. To prevent these bugs from occurring as frequently and for quick debugging, we can split this further into subtasks, where each member defines a separate section of the union corresponding to their own instruction type. By having a clear ownership of each of our structs that make up the union, we will be able to understand fully any errors that may arise. In addition, we plan to \texttt{git tag} the master prior to this implementation so that if the union refactoring does not succeed, we can fall back to the latest completely working commit.
 
 \end{document}

@@ -71,7 +71,7 @@ Secret deserializePrivateKey(uint16_t* binary) {
 uint16_t* serializePublicKey(keyPair* pair) {
   int matrixElements = pair->A->nrows * pair->A->ncols;
   // nrows + ncols + dim + matrix data + vector data
-  int size = 3 + matrixElements + pair->b->dim; 
+  int size = 3 + matrixElements + pair->b->dim;
 
   uint16_t* binary = malloc(size * sizeof(uint16_t));
   int idx = 0;
@@ -268,7 +268,7 @@ void *read_messages(void *arg) {
       }
 
       printf("Client%s: %s\n", message + 3, decrypted);
-    
+
       free(decrypted);
       freeCipherBatch(cb);
 

@@ -216,7 +216,7 @@ void *handle_client(void *arg) {
       int size = MAX_SERIALISED_LEN *sizeof(uint16_t);
       uint16_t *encrypted = malloc(size);
       recv_all(client->socket_fd, encrypted, size);
-      
+
 
       if (received <= 0) {
       printf("Client %d disconnected\n", client->id);

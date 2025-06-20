@@ -6,7 +6,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#define BATCHSIZE 128
 
 // Initialise n dimension 0-vector
 Vector *makeEmptyVector(int dimension) {
@@ -367,7 +366,7 @@ char *decryptStr(Cipher ***cipher, Secret s) {
   return res;
 }
 
-const int batchCharSize = 32;
+const int batchCharSize = 64;
 const int batchSize = batchCharSize * 8;
 
 // after 128 bits, new x is generated

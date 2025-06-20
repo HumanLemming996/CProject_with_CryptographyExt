@@ -85,6 +85,10 @@ void copyMatrix(Matrix *dest, Matrix *src);
 keyPair *makeEmptyPair(int row, int column);
 keyPair *genKeyPair(Matrix *a, Secret s);
 void freeKeyPair(keyPair *pair);
+CipherBatch *deserializeBatch(uint16_t *binary);
+char *decryptBatch(CipherBatch *cipher, Secret s);
+uint16_t *serializeBatch(CipherBatch *batch);
+CipherBatch *encryptBatch(char *str, keyPair *pair);
 
 Cipher *encryptBit(uint8_t bit, keyPair *pair);
 uint8_t decryptBit(Cipher *cipher, Secret s);
