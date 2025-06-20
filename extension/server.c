@@ -224,6 +224,7 @@ void *handle_client(void *arg) {
       }
 
       broadcast_message(message, client->id);
+      usleep(1000);
       broadcast_cipher(encrypted, client->id);
     }
   }

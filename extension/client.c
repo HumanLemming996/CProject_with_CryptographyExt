@@ -11,8 +11,8 @@
 #include "chat_utilities.h"
 #include "vectors.h"
 
-#define LOCALHOST "5.tcp.eu.ngrok.io"
-#define PORT 12272
+// #define LOCALHOST "2.tcp.eu.ngrok.io"
+// #define PORT 16144
 
 int is_first_client = 0;
 int id;
@@ -64,7 +64,7 @@ Secret deserializePrivateKey(uint16_t* binary) {
   for (int i = 0; i < dim; i++) {
     s->data[i] = binary[i + 1];
   }
-
+  //free(binary);
   return s;
 }
 
@@ -176,11 +176,15 @@ void *read_messages(void *arg) {
       for (int i = 0; i < NUM_CIPHER_BATCHES; i++) {
         FlatCipherBatch flat = serializeCipherBatch(encrypted_key_ptr[i]);
         send_all(socket_fd, &flat, sizeof(FlatCipherBatch));
+        freeCipherBatch2(encrypted_key_ptr[i]);
       }
+
+      free(encrypted_key_ptr);
 
       printf("Sent encrypted universal key to client %d\n", from_id);
 
       free(other_public_key);
+      freeKeyPair(other_pair);
       continue;
     }
 
@@ -223,7 +227,7 @@ void *read_messages(void *arg) {
         free(s);
       }
       if (pair) {
-        free(pair);
+        freeKeyPair(pair);
       }
 
       s = deserializePrivateKey(decrypted_private_key);
@@ -258,6 +262,8 @@ void *read_messages(void *arg) {
       char *decrypted = decryptBatch(cb, s);
 
       if (*decrypted == '\0') {
+        free(decrypted);
+        freeCipherBatch(cb);
         continue;
       }
 
@@ -265,9 +271,10 @@ void *read_messages(void *arg) {
     
       free(decrypted);
       freeCipherBatch(cb);
+
       continue;
     }
-    printf("%s", message);
+    //printf("%s", message);
   }
   return NULL;
 }
@@ -297,9 +304,10 @@ void *write_messages(void* arg) {
     usleep(10000);
     send(socket_fd, sb, sizeof(uint16_t) * MAX_SERIALISED_LEN, 0);
 
-    //free(sb);
+    free(sb);
     //freeCipherBatch(cb);
   }
+  free(message);
   return NULL;
 }
 
@@ -325,7 +333,7 @@ int main() {
     exit(1);
   }
   memcpy(&server_address.sin_addr, he->h_addr_list[0], he->h_length);
-
+  // inet_pton(AF_INET, LOCALHOST, &server_address.sin_addr);
   // now connect to the server
   int connection = connect(socket_fd, (struct sockaddr*)&server_address, sizeof(server_address));
   assert(connection >= 0);
@@ -347,8 +355,11 @@ int main() {
     printf("Sent public key, waiting for universal key...\n");
   }
 
-  pthread_join(read_thread, &thread_return);
+  //pthread_join(read_thread, &thread_return);
   pthread_join(write_thread, &thread_return);
+  pthread_cancel(read_thread);
+  pthread_join(read_thread, NULL);
+
 
   close(socket_fd);
   if (private_key) {
@@ -359,4 +370,7 @@ int main() {
     bzero(public_key, sizeof(uint16_t) * 16515);
     free(public_key);
   }
+  freeVector(s);
+  freeKeyPair(pair);
+  freeMatrix(A);
 }
