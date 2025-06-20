@@ -1,42 +1,52 @@
-
 #ifndef VECTORS_H
 #define VECTORS_H
+
+#define LWE_DIM 128
+#define LWE_NUM_BITS 16
+#define NUM_CIPHER_BATCHES 129
+
+#define SERIALIZED_SINGLE_BATCH_ELEMENTS (1 + LWE_DIM + 1 + LWE_NUM_BITS)
+#define TOTAL_ENCRYPTED_KEY_ELEMENTS (NUM_CIPHER_BATCHES * SERIALIZED_SINGLE_BATCH_ELEMENTS)
+
 #include <stdint.h>
 
 typedef struct {
-  int *data; // array of size dimension.
-  int dim;
-} Vector; // Column Vector
+    int *data;
+    int dim;
+} Vector;
 
 typedef struct {
-  Vector **columns; // 3rd row 2nd col - Matrix.columns[2]->data[3]
-  int nrows; // dim of each Vectors
-  int ncols; // num of Vectors
+    Vector **columns;
+    int nrows;
+    int ncols;
 } Matrix;
 
 typedef Vector* Secret;
 
-// Holds the primary key pair (A, b), which is then given to the sender to use.
 typedef struct {
-  Matrix *A;
-  Vector *b;
+    Matrix *A;
+    Vector *b;
 } keyPair;
 
 typedef struct {
-  Vector *u;
-  int v;
+    Vector *u;
+    int v;
 } Cipher;
 
-// Batch bits together to reduce file size of ciphertext.
 typedef struct {
-  Vector *u;
-  int *v;
-  int numBits;
+    Vector *u;
+    int *v;
+    int numBits;
 } CipherBatch;
 
-// pure vector funcs
-Vector *makeEmptyVector(int dimension);
+typedef struct {
+    int u_dim;
+    uint16_t u_data[128];
+    int v[128];
+    int numBits;
+} FlatCipherBatch;
 
+Vector *makeEmptyVector(int dimension);
 void setVector(Vector *vect, int *data);
 Vector *addVectors(Vector *v1, Vector *v2);
 Vector *subVectors(Vector *v1, Vector *v2);
@@ -46,18 +56,17 @@ Vector *transformCopy(Vector *v, int (*f)(int));
 Vector *scalarMult(int scalar, Vector *v);
 void printVector(Vector *v);
 void vectorMod(Vector *v, int q);
+int equalVector(Vector *v1, Vector *v2);
 
-
-// pure matrix funcs
 Matrix *createMatrix(int row, int column);
-
+void freeMatrix(Matrix *m);
+Matrix *transpose(Matrix *m);
 void matrixMod(Matrix *m, int q);
 void printMatrix(Matrix *m);
-Matrix *transpose(Matrix *m);
-Vector *multMatVec(Matrix *m, Vector *v);
 
-// generate random
 Vector *genRandomVector(int dim);
+Matrix *makeCirculantMatrix(const Vector *seed, const Vector *offsets);
+Vector *multMatVec(Matrix *m, Vector *v);
 Vector *genNoiseVector(int dim);
 Secret genSecret(int dim);
 Matrix *genPublicMatrix(int row, int column);
@@ -65,19 +74,17 @@ Vector *genMask(int dim);
 
 void copyVector(Vector *dest, Vector *src);
 void copyMatrix(Matrix *dest, Matrix *src);
+
 keyPair *makeEmptyPair(int row, int column);
 keyPair *genKeyPair(Matrix *a, Secret s);
 
-// Frees
 void freeVector(Vector *vec);
-void freeMatrix(Matrix *m);
 void freeCipher(Cipher *cipher);
 void freeKeyPair(keyPair *pair);
 void freeCipherArr(Cipher **arr);
 void freeCipherStr(Cipher ***ciphStr);
 void freeCipherBatch(CipherBatch *c);
 
-// Encryption
 Cipher *encryptBit(uint8_t bit, keyPair *pair);
 uint8_t decryptBit(Cipher *cipher, Secret s);
 Cipher **encryptChar(char c, keyPair *pair);
@@ -87,13 +94,22 @@ char *decryptStr(Cipher ***cipher, Secret s);
 CipherBatch *encryptBatch(char *str, keyPair *pair);
 char *decryptBatch(CipherBatch *cipher, Secret s);
 
-// Serialisation
 uint16_t *serializeBatch(CipherBatch *batch);
 CipherBatch *deserializeBatch(uint16_t *binary);
 
+extern const int batchCharSize;
+extern const int batchSize;
+
+CipherBatch *encryptSingle16(uint16_t *number, keyPair *pair);
+CipherBatch **encrypt16(uint16_t *numbers, keyPair *pair, int size);
+uint16_t *decryptSingle16(CipherBatch *cipher, Secret s);
+uint16_t **decrypt16(CipherBatch **batches, Secret s, int size);
+
+FlatCipherBatch serializeCipherBatch(CipherBatch *cb);
+CipherBatch *deserializeCipherBatch(FlatCipherBatch *fcb);
+void freeCipherBatch2(CipherBatch* cb);
 void printCipher(Cipher *cipher);
 void printCipherStr(Cipher ***cipher);
 void printCipherBatch(CipherBatch *c);
-
 
 #endif //VECTORS_H
