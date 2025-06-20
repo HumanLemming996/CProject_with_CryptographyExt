@@ -11,8 +11,8 @@
 #include "chat_utilities.h"
 #include "vectors.h"
 
-#define LOCALHOST "5.tcp.eu.ngrok.io"
-#define PORT 15824
+#define LOCALHOST "0.tcp.eu.ngrok.io"
+#define PORT 17961
 
 int is_first_client = 0;
 int id;

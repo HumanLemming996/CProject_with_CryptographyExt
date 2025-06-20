@@ -80,7 +80,7 @@ void broadcast_cipher(uint16_t *message, int sender_id) {
     if (clients[i] && clients[i]->id != sender_id) {
       int size = MAX_SERIALISED_LEN * sizeof(uint16_t);
       usleep(10000);
-      send_all(clients[i]->socket_fd, message, size, 0);
+      send_all(clients[i]->socket_fd, message, size);
     }
   }
 
