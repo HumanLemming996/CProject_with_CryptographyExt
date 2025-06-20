@@ -8,7 +8,7 @@
 #include <unistd.h>
 #include <pthread.h>
 #include "chat_utilities.h"
-#include "vectors.c"
+#include "vectors.h"
 
 // 1 - create a socket using socket()
 // 2 - populate the fields in sockaddr_in to represent the server address
